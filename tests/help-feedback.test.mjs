@@ -218,6 +218,28 @@ test('the twelve dictionaries stay in one shared key order, and the exceptions s
     `${ref.length} keys hold ${descents.length} out-of-order positions, expected ${KNOWN_UNSORTED}: ${descents.slice(0, 8).join(" | ")}`);
 });
 
+test('no dictionary holds a value in a script its language does not write', () => {
+  /* tw is Twi — Ghanaian, Latin script, ɛ and ɔ its only unusual letters. Eight of its keys
+     were authored carrying Traditional Chinese, because the code reads as "Taiwanese" to
+     anyone filling a dictionary in bulk. That is not a loose translation, it is the wrong
+     language on a page, and it spreads: the gallery builds its <title> values out of these
+     very keys, so a Twi browser tab would have shipped Chinese. Gated across all 39
+     dictionaries, with zh/ja/ko exempt because Han kana and Hangul are what they write. */
+  const CJK = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/;
+  const OFF = new Set(['zh', 'ja', 'ko']);
+  const offenders = [];
+  for (const file of readdirSync(path.join(root, 'i18n'))) {
+    const code = file.replace(/\.json$/, '');
+    if (OFF.has(code)) continue;
+    for (const [k, v] of Object.entries(JSON.parse(read(`i18n/${file}`)))) {
+      if (CJK.test(String(v))) offenders.push(`${code}: ${k.slice(0, 44)} → ${String(v).slice(0, 44)}`);
+    }
+  }
+  assert.deepEqual(offenders, [],
+    `${offenders.length} value(s) are written in a script the language does not use:\n  ` +
+    offenders.slice(0, 10).join('\n  '));
+});
+
 test('capture files the rating and alerts the studio owner', () => {
   const fn = read('supabase/functions/capture/index.ts');
   const branch = fn.slice(fn.indexOf('kind === "feedback"'));

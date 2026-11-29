@@ -88,6 +88,45 @@ const NEEDS = (() => {
   return [...set];
 })();
 
+/* ------------------------------------------------------------------ *
+ * The <title> is the one string on these pages that only a WHOLE-string key can move.
+ * js/translate.js takes the page's title once (records.metaTitle), asks the dictionary for
+ * that entire decoded string, and assigns it only when the answer is defined — so a page
+ * whose <h1>, hero and chips all read Arabic keeps an English browser tab and an English
+ * line in the search result until the full title is itself a key.
+ *
+ * The values were composed, not re-translated: each locale's own translation of the collection
+ * name — the string that dictionary holds under the bare name and the gallery hub paints on its
+ * tile — sits inside that locale's title idiom. A title authored from a different string than
+ * the rest of the site reads as one collection in the tab and another on the page.
+ *
+ * Name, not heading, deliberately: measured across the 35 "<Name> pictures" pages x 12 locales,
+ * the translated name appears in every title (35/35 in all twelve) but in the page's own <h1>
+ * in only 0 to 6 of them. The heading clause was authored earlier keeping the English name
+ * ("Flyer — 10 صور"), so the <h1> is NOT the reference this gate can check against. The second
+ * test below holds the property that IS true, and the divergence is reported to the owner.
+ *
+ * Out of scope, on purpose:
+ *   - gallery/sample-of-printing.html. The renamed stub never paints (it meta-refreshes) and
+ *     carries no translate.js, so its shorter title is unkey-able rather than unkeyed.
+ *   - og:title. translate.js's ATTRS list is placeholder/title/alt/aria-label — the content
+ *     attribute of a meta tag is never offered to the dictionary, so a social card stays
+ *     English exactly as the generated alt composites do. Crawlers read those, people do not.
+ * ------------------------------------------------------------------ */
+const EN_TAIL = ' — BrownHub design & print in Accra';
+const TITLES = (() => {
+  const out = [];
+  for (const rel of [...galleryPages, 'gallery.html']) {
+    const src = read(rel);
+    if (!src.includes('translate.js')) continue;   // the stub: no translator, no localized title
+    const m = /<title>([\s\S]*?)<\/title>/.exec(src);
+    assert.ok(m, `${rel} carries no <title>, so this gate would sweep nothing and call the gallery titled`);
+    const key = decode(m[1]).trim();
+    if (!out.some((t) => t.key === key)) out.push({ rel, key });
+  }
+  return out;
+})();
+
 test('the gallery sweep sees the pages and the prose it claims to see', () => {
   assert.ok(galleryPages.length >= 30,
     `only ${galleryPages.length} gallery page(s) swept; the generator writes 36, so this gate is blind`);
@@ -127,6 +166,78 @@ test('every gallery string is keyed in the twelve full dictionaries', () => {
     `${missing.length} gallery string(s) are not keys in the full dictionaries — an Arabic, German ` +
     `or Chinese visit reads English for them:\n  ${missing.slice(0, 25).join('\n  ')}` +
     `${missing.length > 25 ? `\n  … ${missing.length - 25} more` : ''}`);
+});
+
+test('every gallery title is a whole-string key in the twelve full dictionaries', () => {
+  assert.ok(TITLES.length >= 36,
+    `only ${TITLES.length} titled gallery documents swept; there are 37 carrying translate.js, ` +
+    'so the extractor went blind rather than the dictionary going empty');
+  const gaps = [];
+  for (const code of FULL) {
+    const dict = JSON.parse(read(`i18n/${code}.json`));
+    for (const { rel, key } of TITLES) {
+      const v = dict[key];
+      if (v === undefined) { gaps.push(`${code}  ${rel}  ${key.slice(0, 56)}`); continue; }
+      if (typeof v !== 'string' || !v.trim()) { gaps.push(`${code}  ${rel}  value is empty`); continue; }
+      // A key or value holding a newline can never come back from trimKey()'s lookup, and a
+      // title that lost its brand token stopped being this page's title.
+      if (/[\r\n]/.test(key) || /[\r\n]/.test(v)) gaps.push(`${code}  ${rel}  spans lines`);
+      if (!v.includes('BrownHub')) gaps.push(`${code}  ${rel}  value lost the studio's name: ${v.slice(0, 56)}`);
+    }
+  }
+  assert.deepEqual(gaps, [],
+    `${gaps.length} gallery title(s) cannot be looked up, so their tab and search-result line ` +
+    `stay English on a ${FULL.join('/')} visit:\n  ${gaps.slice(0, 18).join('\n  ')}` +
+    `${gaps.length > 18 ? `\n  … ${gaps.length - 18} more` : ''}`);
+});
+
+test('a localized gallery title names the collection the way its own dictionary does', () => {
+  /* The title's whole job is to say which collection this is, and the site already says that
+     through the dictionary's translation of the bare collection name — the string the gallery
+     hub paints on the tile. The title must contain that same string. A value authored
+     independently reads as a different page in the tab than the one that opens, which is worse
+     than English. The <h1> is deliberately not the reference: see the note above. */
+  let checked = 0;
+  const drift = [];
+  for (const { rel, key } of TITLES) {
+    if (!key.endsWith(EN_TAIL)) continue;                 // hub and gallery.html are authored whole
+    const body = key.slice(0, -EN_TAIL.length);
+    const base = body.replace(/ pictures$/, '').replace(/ picture$/, '');
+    if (base === body) continue;                          // not the "<Name> picture(s)" shape
+    for (const code of FULL) {
+      const dict = JSON.parse(read(`i18n/${code}.json`));
+      const name = dict[base];
+      if (name === undefined) { drift.push(`${code}  ${rel}  the collection name is not a key: ${base}`); continue; }
+      if (dict[key] === undefined) continue;              // the coverage test owns that failure
+      checked++;
+      if (!dict[key].includes(name)) {
+        drift.push(`${code}  ${rel}  the dictionary names it "${name}" but the title reads ${JSON.stringify(dict[key].slice(0, 64))}`);
+      }
+    }
+  }
+  assert.ok(checked >= 35 * 12,
+    `only ${checked} title/name pairs were compared; the pages stopped carrying the ` +
+    '"<Name> pictures — …" shape this gate reads');
+  assert.deepEqual(drift, [],
+    `${drift.length} title(s) disagree with the site's own translation of the collection name:\n  ${drift.slice(0, 12).join('\n  ')}`);
+});
+
+test('a gallery title keeps the number its collection name carries', () => {
+  const digits = (s) => (String(s).match(/\d+/g) || []).sort().join(' ');
+  const off = [];
+  let numbered = 0;
+  for (const { key } of TITLES) {
+    if (!/\d/.test(key)) continue;                        // the four VIDEO SAMPLES pages
+    for (const code of FULL) {
+      const v = JSON.parse(read(`i18n/${code}.json`))[key];
+      if (v === undefined) continue;
+      numbered++;
+      if (digits(key) !== digits(v)) off.push(`\n  ${code}  ${key.slice(0, 42)} → ${String(v).slice(0, 52)}`);
+    }
+  }
+  assert.ok(numbered >= 4 * 12, `only ${numbered} numbered titles checked`);
+  assert.deepEqual(off, [],
+    `${off.length} translation(s) dropped or moved a number the collection name carries:${off.join('')}`);
 });
 
 test('a gallery count keeps its figures, except where the language declines them in words', () => {
