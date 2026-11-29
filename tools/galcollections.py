@@ -188,11 +188,15 @@ def prefix_cell(cell, n):
 
 # --- one collection page -------------------------------------------------------
 
+# dir="auto" travels with every count this file writes. The clause is generated English and
+# never passes through a dictionary, so on an RTL page the paragraph would otherwise reorder
+# its words around the digits; auto takes the direction from the text itself, and a
+# translated line would flip back on its own.
 MAIN = """<main>
     <section class="page-hero">
       <div class="container">
         <p class="eyebrow"><a href="./">Catalog pictures by collection</a></p>
-        <h1>@@NAME@@ — @@NPICT@@</h1>
+        <h1 dir="auto">@@NAME@@ — @@NPICT@@</h1>
         <p>@@DESC@@</p>
         <p>Every picture the studio holds of @@NAME@@, on a page that names it.
         <a href="../@@CATALOG@@?q=@@Q@@">Open @@NAME@@ in the catalog</a> for the item
@@ -244,7 +248,7 @@ HUB = """<main>
       <div class="container">
         <p class="eyebrow"><a href="../gallery.html">Every catalog picture on one page</a></p>
         <h1>Catalog pictures, collection by collection</h1>
-        <p>@@TOTALPICT@@ of @@NAMES@@ things the studio designs and prints in Accra,
+        <p dir="auto">@@TOTALPICT@@ of @@NAMES@@ things the studio designs and prints in Accra,
         each collection on a page of its own so the pictures sit beside the words that name
         them.</p>
       </div>
@@ -317,7 +321,7 @@ def hub_body(cols):
     parts = []
     for cat in dict.fromkeys(c["cat"] for c in cols):
         kin = [c for c in cols if c["cat"] == cat]
-        chips = "</li><li>".join('<a href="%s.html">%s — %s</a>'
+        chips = "</li><li>".join('<a href="%s.html" dir="auto">%s — %s</a>'
                                  % (c["slug"], esc(c["name"]), pictures(len(c["cells"])))
                                  for c in kin)
         parts.append("""
@@ -325,7 +329,7 @@ def hub_body(cols):
       <div class="container">
         <div class="section__head">
           <h2>@@LABEL@@</h2>
-          <p>@@NCOLL@@ · @@NPICT@@</p>
+          <p dir="auto">@@NCOLL@@ · @@NPICT@@</p>
         </div>
         <ul class="gal-jump" aria-label="@@LABEL@@ collections">
           <li>@@CHIPS@@</li>

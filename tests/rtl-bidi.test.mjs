@@ -333,6 +333,100 @@ test('every grouped number in RTL dictionary values is isolated', () => {
     `${offenders.slice(0, 10).join('')}${offenders.length > 10 ? `\n  … ${offenders.length - 10} more` : ''}`);
 });
 
+test('a generated gallery count reads in its own order on a right-to-left page', () => {
+  /* The gallery hub and its twenty-six collection pages are written by
+     tools/galcollections.py, and their counts never pass through a dictionary: "20
+     collections · 144 pictures" and "Flyer — 10 pictures" are generated English, so on ar,
+     he, fa and ur the visitor gets the English sentence inside an RTL paragraph. A <bdi>
+     around 20 and 144 cannot save that — the two Latin words are still ordered by the
+     paragraph, so the phrase swaps around the upright digits. The clause needs its own
+     paragraph direction, which is what dir="auto" gives it: first-strong makes an English
+     count read left to right today, and the same attribute hands the line back to rtl the
+     day a locale translates it. Nothing here invents a key for a number that changes with
+     the catalog.
+
+     A bare grouped number is deliberately not this gate's business. The footer's
+     "Call: +233 53 558 3460" links already isolate their digits with a <bdi>, which keeps
+     the MSISDN upright, and an RTL reader then meets the label before the number — the
+     right order for the direction they are reading in. Only a multi-word English clause
+     breaks, because its words are ordered by the paragraph rather than by the guard.
+
+     A type="tel" placeholder needs no guard either, which is not what the first draft of
+     this file assumed. Measured on a dir="rtl" page in both engines: an empty tel field
+     computes direction:ltr while a type="text" field beside it computes rtl, so the phone
+     box already owns a left-to-right paragraph and "+233 00 000 0000" cannot reorder in it.
+     Adding dir="ltr" there would fix nothing and would imply a defect that was never
+     painted. dir="auto" is the other wrong tool for a control: an input's directionality
+     comes from its value, and an empty field has none. */
+  const COUNTED = /\b\d[\d.,]*\s+(pictures?|collections?)\b/g;
+  const pages = docs.filter((d) => d.split(path.sep).includes('gallery'));
+  const offenders = [];
+  let checked = 0;
+  for (const rel of pages) {
+    const src = read(rel);
+    for (const m of src.matchAll(/<(p|h1|h2|h3|a)\b([^>]*)>((?:(?!<\/?\1\b)[\s\S])*?)<\/\1>/gi)) {
+      const [, tag, attrs, inner] = m;
+      const text = inner.replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').trim();
+      const hits = text.match(COUNTED);
+      if (!hits) continue;
+      checked++;
+      const dir = (attrs.match(/\bdir="([^"]*)"/i) || [])[1];
+      if (dir !== 'auto' && dir !== 'ltr') {
+        offenders.push(`\n  ${rel}  <${tag.toLowerCase()} dir=${dir ? `"${dir}"` : 'absent'}>  "${text.slice(0, 58)}"`);
+      }
+    }
+  }
+  assert.ok(pages.length >= 20,
+    `only ${pages.length} gallery page(s) were swept; the generator writes 27, so this gate is blind`);
+  assert.ok(checked > 0, 'no count-bearing element found on any gallery page, so this gate proves nothing');
+  assert.deepEqual(offenders, [],
+    `${offenders.length} of ${checked} generated count(s) sit in a paragraph they do not own:` +
+    `${offenders.slice(0, 12).join('')}${offenders.length > 12 ? `\n  … ${offenders.length - 12} more` : ''}`);
+});
+
+test('the generator itself carries the guard, so a rebuild cannot lose it', () => {
+  /* The shipped pages are output. If only they are fixed, the next run of
+     tools/galcollections.py writes the defect straight back, and the site regresses the
+     moment the catalog changes hands. So this gate reads the templates, not the pages.
+
+     Only a slot that substitutes a DIGIT is required to sit in a guarded element:
+     @@NAMES@@ alone cannot reorder, and the name-only chip lists are already covered by
+     the <bdi> gate for bare numbers. Where a count is built by string formatting rather
+     than by a slot, as the hub chips are, the guard is demanded on the anchor being
+     formatted, because that anchor is the element the clause is read inside. */
+  const gen = read(path.join('tools', 'galcollections.py'));
+  assert.ok(/MAIN\s*=\s*"""[\s\S]*?"""/.test(gen) && /HUB\s*=\s*"""[\s\S]*?"""/.test(gen),
+    'tools/galcollections.py no longer declares MAIN and HUB as the template strings this gate reads');
+  const DIGITED = /@@(NPICT|NCOLL|TOTALPICT|NAMES)@@/;
+  const bare = [];
+  let guarded = 0;
+  // Only the triple-quoted template literals are markup. Scanning the whole file finds
+  // Python statements that merely mention a tag in a .replace() call, and reports them as
+  // unguarded elements that no page ever contains.
+  const templates = [...gen.matchAll(/"""([\s\S]*?)"""/g)].map((m) => m[1]);
+  assert.ok(templates.length >= 3,
+    `only ${templates.length} template literal(s) found in the generator, so it has been restructured ` +
+    'away from the MAIN/HUB/section strings this gate reads');
+  for (const tpl of templates) {
+    for (const m of tpl.matchAll(/<(p|h1|h2|h3|li|a)\b([^>]*)>((?:(?!<\/?\1\b)[\s\S])*?)<\/\1>/gi)) {
+      const [, tag, attrs, body] = m;
+      if (!DIGITED.test(body)) continue;
+      if (/\bdir="(auto|ltr)"/.test(attrs)) guarded++;
+      else bare.push(`\n  <${tag.toLowerCase()}> carrying ${body.match(DIGITED)[0]} has no dir`);
+    }
+  }
+  for (const m of gen.matchAll(/'<a href=[^']*\s—\s%s[^']*'/g)) {
+    if (!/dir="auto"/.test(m[0])) bare.push(`\n  chip format ${m[0].slice(0, 60)}… builds an unguarded anchor`);
+  }
+  assert.ok(gen.includes('@@NPICT@@') && / — %s/.test(gen),
+    'the count interpolation this gate watches has been rewritten, so it is no longer guarding anything');
+  assert.ok(bare.length > 0 || guarded > 0,
+    'neither a guarded nor an unguarded count element was found, so this gate is blind');
+  assert.deepEqual(bare, [],
+    `${bare.length} place(s) in tools/galcollections.py write a count into markup with no ` +
+    `direction of its own:${bare.join('')}`);
+});
+
 test('the isolate convention stays one convention, and no embedding control leaks in', () => {
   const offenders = [];
   for (const code of rtlCodes) {
