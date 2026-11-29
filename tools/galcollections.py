@@ -192,6 +192,10 @@ def prefix_cell(cell, n):
 # never passes through a dictionary, so on an RTL page the paragraph would otherwise reorder
 # its words around the digits; auto takes the direction from the text itself, and a
 # translated line would flip back on its own.
+#
+# Prose the visitor is meant to see in their own language stays on ONE physical line for the
+# same reason: translate.js looks a text node up in the dictionary after trimming it, so a
+# newline inside the sentence is a newline inside the key, and no dictionary can ever hold it.
 MAIN = """<main>
     <section class="page-hero">
       <div class="container">
@@ -199,8 +203,7 @@ MAIN = """<main>
         <h1 dir="auto">@@NAME@@ — @@NPICT@@</h1>
         <p>@@DESC@@</p>
         <p>Every picture the studio holds of @@NAME@@, on a page that names it.
-        <a href="../@@CATALOG@@?q=@@Q@@">Open @@NAME@@ in the catalog</a> for the item
-        itself.</p>
+        <a href="../@@CATALOG@@?q=@@Q@@">Open @@NAME@@ in the catalog for the item itself.</a></p>
       </div>
     </section>
 
@@ -233,8 +236,7 @@ MAIN = """<main>
     <section class="section section--alt jask" id="collection-ask">
       <div class="container">
         <h2>Want the same answer about your own job?</h2>
-        <p>Send the size, the date it is needed and whatever you already have. The studio
-        reads every enquiry itself and replies the day it arrives.</p>
+        <p>Send the size, the date it is needed and whatever you already have. The studio reads every enquiry itself and replies the day it arrives.</p>
         <p class="jask__actions">
           <a href="../contact.html" class="btn btn--primary">Start a project</a>
           <a href="../catalog.html" class="btn btn--ghost">See the catalog</a>
@@ -248,17 +250,14 @@ HUB = """<main>
       <div class="container">
         <p class="eyebrow"><a href="../gallery.html">Every catalog picture on one page</a></p>
         <h1>Catalog pictures, collection by collection</h1>
-        <p dir="auto">@@TOTALPICT@@ of @@NAMES@@ things the studio designs and prints in Accra,
-        each collection on a page of its own so the pictures sit beside the words that name
-        them.</p>
+        <p dir="auto">@@TOTALPICT@@ of @@NAMES@@ things the studio designs and prints in Accra, each collection on a page of its own so the pictures sit beside the words that name them.</p>
       </div>
     </section>
 @@SECTIONS@@
     <section class="section section--alt jask" id="collection-ask">
       <div class="container">
         <h2>Want the same answer about your own job?</h2>
-        <p>Send the size, the date it is needed and whatever you already have. The studio
-        reads every enquiry itself and replies the day it arrives.</p>
+        <p>Send the size, the date it is needed and whatever you already have. The studio reads every enquiry itself and replies the day it arrives.</p>
         <p class="jask__actions">
           <a href="../contact.html" class="btn btn--primary">Start a project</a>
           <a href="../catalog.html" class="btn btn--ghost">See the catalog</a>

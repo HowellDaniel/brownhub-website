@@ -492,6 +492,6 @@ test('a marked dictionary forces its own cache bust, and translate.js with it', 
     `translate.js is fetched under ${[...seen.keys()].join(' and ')} across the docs; a split ledger ` +
     `means some pages keep a stale translator: ` +
     [...seen].filter(([v]) => v !== [...seen.keys()][0]).map(([v, f]) => `${v} → ${f.slice(0, 3)}`).join('; '));
-  assert.ok(seen.has('134'),
-    `dictionary content changed, so every doc must ask for translate.js?v=134 (found ${[...seen.keys()].join(', ')})`);
+  assert.ok(seen.has('135'),
+    `dictionary content changed, so every doc must ask for translate.js?v=135 (found ${[...seen.keys()].join(', ')})`);
 });
