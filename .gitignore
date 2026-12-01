@@ -9,6 +9,10 @@ tools/qrlogo
 # binary is not.
 tools/cdp
 
+# Compiled from tools/webkitfx.swift — the WKWebView CSSOM probe that proves an
+# older WebKit parses and keeps the (hover:none) :active layer. Same rule.
+tools/webkitfx
+
 # Parked, off-brief, and not the studio's identity: the Nexus Lab landing page
 # and the .nx-/pointer-depth stylesheet lifted out of css/style.css on 2026-10-11.
 # Kept on disk so the work is not lost, kept out of the repo so a broad `git add`

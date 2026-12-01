@@ -467,3 +467,11 @@ jsGate("chat.js", /const finePointer = window\.matchMedia\("\(pointer:fine\)"\)\
    order instead of switching the band off. tests/pinband-trim.test.mjs owns that fallback. */
 jsGate("pstory.js", /const room = matchMedia\("\(min-width:340px\) and \(min-height:520px\)"\);/,
   "the process story's only width test is a fit measure, and it stays a two-clause one");
+/* iOS Safari will not move a plain <article>/<div>/<li> card into :active on a tap unless a
+   touch/click handler is reachable, so every `.card:active` / `.feature:active` press style this
+   sheet added would silently never fire on an iPhone. One passive document listener is the accepted
+   enabler; it is gated on (hover:none) so a mouse visit is untouched, and passive so it cannot
+   block scroll or shadow the pinned shelf's own touchstart. tools/phonefx.mjs confirmed this: 20
+   surfaces now report active:-→A under touch emulation where none did before. */
+jsGate("main.js", /window\.matchMedia\("\(hover: none\)"\)\.matches\)\s*\{[\s\S]*?document\.addEventListener\("touchstart", function \(\) \{\}, \{ passive: true \}\);/,
+  "the iOS :active enabler stays a passive touchstart gated on (hover: none), or thumb press styles die on iPhone");

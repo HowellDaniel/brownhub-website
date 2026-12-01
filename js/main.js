@@ -15,6 +15,14 @@
     });
   }
 
+  // iOS Safari only moves a node into :active on tap when a touch/click handler
+  // is reachable; without it the (hover:none) press styles in style.css never
+  // fire on plain article/div cards. A passive document listener is the accepted
+  // enabler — it cannot block scroll or shadow the shelf's own touchstart.
+  if (window.matchMedia && window.matchMedia("(hover: none)").matches) {
+    document.addEventListener("touchstart", function () {}, { passive: true });
+  }
+
   // Liquid glass: the bar's specular highlight trails the pointer across it and
   // the frost thickens once content scrolls underneath.
   const header = document.querySelector(".site-header");
