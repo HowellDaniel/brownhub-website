@@ -189,3 +189,58 @@ test('the fourth process step paints a real piece of the shop, stamped to its ow
   assert.equal(Number(tagAttribute(tag[0], 'width')), w, 'the img width attribute should match the file');
   assert.equal(Number(tagAttribute(tag[0], 'height')), h, 'the img height attribute should match the file');
 });
+
+/* The plain stack is a state real visits land in: js/pstory.js:39 arms the pinned layer only
+   behind matchMedia("(min-width:340px) and (min-height:520px)"), and `prefers-reduced-motion`
+   or scripting off keeps it parked, so a 339px phone, a short window and a reduced-motion
+   visitor all read this rule. Phones wider than the gate read it too — js/pstory.js:274 stands
+   the stage down whenever fits() (:102) finds the screen has not enough left to hold it,
+   measured in Blink 2026-12-01 at 340x844 and 390x844, where the page carried js-pinband but
+   never js-pstory.
+   It pinned `aspect-ratio:861/600` on all four steps while
+   `object-fit:cover` filled the box, so a portrait flyer was cropped to a landscape window.
+   Measured in Blink 2026-12-01 at 339px (mats 291x202.8) the four steps kept only 70%, 56%,
+   87% and 61% of their own height; the same fractions at 390px reduced motion (342x238.3).
+   The markup already stamps each mat's real pixels as --art-w/--art-h — proven against the
+   JPEG's own start-of-frame marker just above — and the pinned rule reads them, so the
+   fallback was the only layer discarding the number. */
+test('the plain process story shows each picture at its own shape', () => {
+  const sheet = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = sheet.match(/(?:^|})\s*\.pstory__visual\s*\{([^}]*)\}/);
+  assert.ok(block, 'the unqualified .pstory__visual rule disappeared — the plain stack has no mat sizing');
+  const ratio = (block[1].match(/aspect-ratio:\s*([^;}]+)/) || [])[1] || '';
+  /* The defaults stay 861/600 so a mat the markup never stamps keeps today's exact box. */
+  assert.match(ratio, /^var\(--art-w,\s*861\)\s*\/\s*var\(--art-h,\s*600\)$/,
+    `the plain mat should be sized by its own stamp, but reads aspect-ratio:${ratio}`);
+});
+
+/* Honouring the ratio has a second cost the plain stack pays at desk width: its slide is one
+   `grid-template-columns:1fr` column (the two-column arrangement only exists under
+   html.js-pstory), so a mat in a 1440px visit measures the full 1264px column — 1264x1580 for
+   the 608x760 flyer, and printed at 2.08x its own pixels. Measured in Blink 2026-12-01. The cap
+   is the artwork's own width, which bounds the height AND stops the upscale, and it never binds
+   on a phone (the column there measures 291-342px against stamps of 608-800px). */
+test('the plain mat stops at its own pixels and lets the pinned stage keep its column', () => {
+  const sheet = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = sheet.match(/(?:^|})\s*\.pstory__visual\s*\{([^}]*)\}/);
+  const width = ((block && block[1].match(/(?:^|[;{\s])width:\s*([^;}]+)/)) || [])[1] || '';
+  assert.match(width, /^min\(100%,\s*calc\(var\(--art-w,\s*861\)\s*\*\s*1px\)\)$/,
+    `the plain mat should be capped at its own width, but reads width:${width || 'unset'}`);
+
+  /* The cap has to be a `width`, not a `max-width`. With `justify-self:center` a grid item is
+     sized by its content, and the content is a `width:100%` picture — so an undecoded lazy
+     tile has no intrinsic size and the mat collapses to its own border. Measured in Blink
+     2026-12-01 at 339x844: every mat booted at 2x2px and jumped to 291 wide on decode. An
+     explicit width makes the box the column's arithmetic, so it stands before the file lands. */
+  assert.doesNotMatch(block[1], /max-width:\s*min\(100%/,
+    'a max-width cap leaves a centered mat sized by an undecoded picture');
+
+  /* The cap belongs to the plain stack only. The pinned stage sizes the mat off --mat-d and its
+     own stage column, so a leftover cap there would shrink a stage the driver already measured. */
+  const pinned = sheet.match(/html\.js-pstory \.pstory__visual\s*\{([^}]*)\}/);
+  assert.ok(pinned, 'the pinned .pstory__visual rule disappeared');
+  assert.match(pinned[1], /width:\s*auto/,
+    'the pinned stage must be freed from the plain cap');
+  assert.match(pinned[1], /justify-self:\s*auto/,
+    'the pinned stage must stretch its column, not centre inside it');
+});

@@ -2819,7 +2819,12 @@ html[dir="rtl"] .roll__track{animation-direction:reverse}
 .pstory__chips{display:flex;flex-wrap:wrap;gap:var(--t-1);margin-top:var(--t-3)}
 .pstory__chip{border:var(--t-bw) solid var(--border);border-radius:var(--t-r-pill);padding:3px 12px;
   font-size:var(--t-small);line-height:20px;color:var(--text)}
-.pstory__visual{position:relative;aspect-ratio:861/600;overflow:hidden;border:var(--t-bw) solid var(--border);
+/* The mat keeps the picture's own shape (--art-w/--art-h are stamped on it by the
+   markup) so a portrait flyer is not cropped to a landscape window. The cap is a
+   width, not a max-width: centring the mat makes its box content-sized, and the
+   content is a lazy picture with no size until it decodes. */
+.pstory__visual{position:relative;aspect-ratio:var(--art-w,861)/var(--art-h,600);
+  width:min(100%,calc(var(--art-w,861)*1px));justify-self:center;overflow:hidden;border:var(--t-bw) solid var(--border);
   border-radius:var(--t-r-lg);background:var(--bg-alt)}
 .pstory__visual img{width:100%;height:100%;object-fit:cover}
 .pstory__rail,.pstory__skip,.pstory__run{display:none}
@@ -2864,7 +2869,7 @@ html.js-pstory[dir="rtl"] .pstory__slide{
   translate:calc((var(--pstep,0) - var(--at,0)) * 100%) 0}
 /* On the stage the picture is whatever height the screen has left, not the height
    its own ratio wants; a tall frame would otherwise run down over the rail. */
-html.js-pstory .pstory__visual{aspect-ratio:auto;align-self:stretch;min-height:0}
+html.js-pstory .pstory__visual{aspect-ratio:auto;align-self:stretch;min-height:0;width:auto;justify-self:auto}
 html.js-pstory .pstory__copy{align-self:center}
 /* The picture is the part that stays, so it moves less than the words do. */
 html.js-pstory .pstory__visual img{translate:0 var(--py,0px);scale:1.16}
