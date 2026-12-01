@@ -1,4 +1,4 @@
-:root{--radius:14px}*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}img{max-width:100%;height:auto;display:block}a{color:inherit;text-decoration:none}ul{list-style:none}.container{width:100%;max-width:var(--max-w);margin:0 auto;padding:0 1.25rem}.text-accent{color:var(--accent)}.muted{color:var(--text-muted)}.site-header{position:sticky;top:0;z-index:100;background:var(--header-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}.nav{display:flex;align-items:center;justify-content:space-between;height:72px}.nav__logo{display:flex;align-items:center}.logo-img{height:36px;width:auto}.nav__menu{display:flex;align-items:center;gap:1.75rem;margin-left:auto}.theme-toggle{flex:none;width:40px;height:40px;margin-left:1.1rem;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);display:grid;place-items:center;cursor:pointer;transition:border-color 0.2s,color 0.2s}.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}.theme-toggle .icon-sun{display:block}.theme-toggle .icon-moon{display:none}html[data-theme="light"] .theme-toggle .icon-sun{display:none}html[data-theme="light"] .theme-toggle .icon-moon{display:block}.nav__link{font-size:0.95rem;font-weight:500;color:var(--text-muted);transition:color 0.2s}.nav__link:hover,.nav__link--active{color:var(--text)}.nav__link--cta{background:var(--accent-fill);color:#fff!important;padding:0.5rem 1.1rem;border-radius:999px;font-weight:600}.nav__link--cta:hover{background:var(--accent-fill-hover)}.nav__toggle{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;margin-left:auto}.nav__toggle span{display:block;width:22px;height:2px;background:var(--text);border-radius:1px;transition:0.25s}.hero{padding:5rem 0 4rem;overflow:hidden}.hero__grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:3rem;align-items:center}.hero__eyebrow{font-size:0.85rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-2);margin-bottom:1rem}.hero h1{font-size:clamp(2.2rem,4.5vw,3.4rem);line-height:1.15;font-weight:750;margin-bottom:1.25rem}.hero__sub{font-size:1.1rem;color:var(--text-muted);max-width:32rem;margin-bottom:2rem}.hero__actions{display:flex;flex-wrap:wrap;gap:0.85rem}.hero__visual{position:relative;height:320px}.hero__card{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.85rem 1.2rem;font-weight:600;font-size:0.95rem;box-shadow:var(--shadow)}.hero__card--1{top:20%;left:5%}.hero__card--2{top:48%;right:8%}.hero__card--3{bottom:12%;left:18%}.hero__orb{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--accent),transparent 70%);opacity:0.25;top:50%;left:50%;transform:translate(-50%,-50%);filter:blur(20px)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:0.7rem 1.4rem;border-radius:999px;font-weight:600;font-size:0.95rem;border:none;cursor:pointer;transition:0.2s}.btn--primary{background:var(--accent-fill);color:#fff}.btn--primary:hover{background:var(--accent-fill-hover);transform:translateY(-1px)}.btn--ghost{background:transparent;color:var(--text);border:1px solid var(--border)}.btn--ghost:hover{border-color:var(--text-muted)}.btn--lg{padding:0.9rem 1.8rem;font-size:1rem}.btn--block{width:100%}.stats{padding:2.5rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg-alt)}.stats__grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;text-align:center}.stats__item strong{display:block;font-size:2.2rem;font-weight:750;color:var(--accent-2)}.stats__item span{font-size:0.9rem;color:var(--text-muted)}.section{padding:5rem 0}.section--alt{background:var(--bg-alt)}.section__head{text-align:center;max-width:36rem;margin:0 auto 3rem}.section__head h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:0.6rem}.section__head p{color:var(--text-muted)}.cards{display:grid;gap:1.5rem}.cards--2{grid-template-columns:repeat(2,1fr)}.cards--3{grid-template-columns:repeat(3,1fr)}.cards--4{grid-template-columns:repeat(4,1fr)}.card,.feature,.step,.product-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.6rem;transition:0.2s}.card:hover,.feature:hover{border-color:var(--accent);transform:translateY(-3px)}.card__icon{font-size:1.8rem;margin-bottom:0.9rem}.card h3,.feature h3,.step h3{font-size:1.15rem;margin-bottom:0.5rem}.card p,.feature p,.step p{color:var(--text-muted);font-size:0.95rem}.card__link{display:inline-block;margin-top:1rem;color:var(--accent);font-weight:600;font-size:0.9rem}.card--center{text-align:center}.avatar{width:64px;height:64px;border-radius:50%;background:var(--accent-fill);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.2rem;margin:0 auto 1rem}.page-hero{padding:4rem 0 2.5rem;text-align:center}.page-hero h1{font-size:clamp(2rem,4vw,2.8rem);margin-bottom:0.8rem}.page-hero p{color:var(--text-muted);max-width:36rem;margin:0 auto}.service-row{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;margin-bottom:4rem}.service-row--reverse{direction:rtl}.service-row--reverse>*{direction:ltr}.checklist{margin-top:1.2rem}.checklist li{position:relative;padding-left:1.6rem;margin-bottom:0.5rem;color:var(--text-muted)}.checklist li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}.panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;text-align:center;font-size:2.5rem;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center}.panel--code{font-size:0.85rem;text-align:left;font-family:ui-monospace,monospace;line-height:1.5}.panel small{font-size:0.9rem;color:var(--text-muted);margin-top:0.4rem}.step{text-align:center}.step__num{display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;background:var(--accent-fill);color:#fff;border-radius:50%;font-weight:700;margin-bottom:0.8rem}.cta{padding:5rem 0;text-align:center;background:linear-gradient(180deg,var(--bg-alt),var(--bg))}.cta__inner h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:0.7rem}.cta__inner p{color:var(--text-muted);margin-bottom:1.5rem}.site-footer{padding:4rem 0 1.5rem;border-top:1px solid var(--border);background:var(--bg-alt)}.footer__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:2rem;margin-bottom:2.5rem}.footer__tag{color:var(--text-muted);margin-top:0.8rem;font-size:0.95rem}.site-footer h4{font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:1rem;color:var(--text-muted)}.site-footer ul li{margin-bottom:0.45rem}.site-footer a{color:var(--text);font-size:0.95rem}.site-footer a:hover{color:var(--accent)}.footer__bottom{padding-top:1.5rem;border-top:1px solid var(--border);text-align:center;color:var(--text-muted);font-size:0.9rem}.contact-grid{display:grid;grid-template-columns:1.2fr 0.8fr;gap:3rem}.contact-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.form-field{margin-bottom:1.1rem}.form-field label{display:block;font-size:0.9rem;font-weight:500;margin-bottom:0.4rem}.form-field input,.form-field select,.form-field textarea{width:100%;padding:0.75rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:0.95rem;font-family:inherit}.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--accent)}.form-status{margin-top:1rem;font-size:0.9rem}.contact-info__card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem;margin-bottom:1rem}.contact-info__card h3{font-size:0.95rem;margin-bottom:0.4rem;color:var(--text-muted)}.contact-info__card a{color:var(--accent)}.maps-grid{display:grid;grid-template-columns:1fr;gap:1.5rem}.map-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}.map-card__head{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid var(--border)}.map-card__head h3{font-size:0.95rem}.map-card__head a{color:var(--accent);font-size:0.9rem}.map-card img,.map-card iframe{width:100%;height:240px;border:0;display:block}.catalog-cta{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3rem 2rem}.catalog-cta__icon{font-size:2.5rem;margin-bottom:1rem}.catalog-cta__actions{justify-content:center;margin-top:1.5rem}.product-card{padding:0;overflow:hidden}.product-card img{width:100%;aspect-ratio:1;object-fit:cover}.product-card__body{padding:1.2rem}.split{display:grid;grid-template-columns:1fr 1fr;gap:3rem}.split h2{margin-bottom:1rem}.split p{color:var(--text-muted);margin-bottom:1rem}.chat-widget{position:fixed;bottom:1.5rem;right:1.5rem;z-index:200}.chat-widget__toggle{width:56px;height:56px;border-radius:50%;background:var(--accent-fill);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}.chat-widget__panel{position:absolute;bottom:70px;right:0;width:340px;max-height:380px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden}.chat-widget__panel[hidden]{display:none}.chat-widget__head{display:flex;align-items:center;gap:0.7rem;padding:0.9rem 1rem;border-bottom:1px solid var(--border);background:var(--bg-alt)}.chat-widget__avatar{display:flex;color:var(--accent)}.chat-widget__head-text{flex:1}.chat-widget__head-text strong{display:block;font-size:0.95rem}.chat-widget__head-text small{color:var(--text-muted);font-size:0.8rem}.chat-widget__close{background:none;border:none;color:var(--text-muted);font-size:1.4rem;cursor:pointer;line-height:1}.chat-widget__messages{flex:1;overflow-y:auto;padding:1rem;min-height:120px}.chat-widget__chips{display:flex;flex-wrap:wrap;gap:0.4rem;padding:0 1rem 0.6rem}.chat-widget__form{display:flex;border-top:1px solid var(--border);padding:0.6rem}.chat-widget__form input{flex:1;background:transparent;border:none;color:var(--text);padding:0.5rem;font-size:0.9rem;outline:none}.chat-widget__form button{background:var(--accent-fill);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}@media (max-width:900px){.hero__grid,.service-row,.contact-grid,.maps-grid,.split,.footer__grid{grid-template-columns:1fr}.service-row--reverse{direction:ltr}.cards--4,.cards--3{grid-template-columns:repeat(2,1fr)}.stats__grid{grid-template-columns:repeat(2,1fr)}.hero__visual{display:none}}@media (max-width:640px){.nav__menu{position:fixed;inset:72px 0 auto 0;margin-left:0;background:var(--bg);flex-direction:column;padding:1.5rem;gap:1rem;border-bottom:1px solid var(--border);transform:translateY(-120%);opacity:0;pointer-events:none;transition:0.3s}.nav__menu.open{transform:translateY(0);opacity:1;pointer-events:auto}.nav__toggle{display:flex}.cards--2,.cards--3,.cards--4{grid-template-columns:1fr}.contact-form .form-row{grid-template-columns:1fr}.chat-widget__panel{width:min(360px,calc(100vw - 1.5rem))}}
+:root{--radius:14px}*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}img{max-width:100%;height:auto;display:block}a{color:inherit;text-decoration:none}ul{list-style:none}.container{width:100%;max-width:var(--max-w);margin:0 auto;padding:0 1.25rem}.text-accent{color:var(--accent)}.muted{color:var(--text-muted)}.site-header{position:sticky;top:0;z-index:100;background:var(--header-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}.nav{display:flex;align-items:center;justify-content:space-between;height:72px}.nav__logo{display:flex;align-items:center}.logo-img{height:36px;width:auto}.nav__menu{display:flex;align-items:center;gap:1.75rem;margin-left:auto}.theme-toggle{flex:none;width:40px;height:40px;margin-left:1.1rem;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);display:grid;place-items:center;cursor:pointer;transition:border-color 0.2s,color 0.2s}.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}.theme-toggle .icon-sun{display:block}.theme-toggle .icon-moon{display:none}html[data-theme="light"] .theme-toggle .icon-sun{display:none}html[data-theme="light"] .theme-toggle .icon-moon{display:block}.nav__link{font-size:0.95rem;font-weight:500;color:var(--text-muted);transition:color 0.2s}.nav__link:hover,.nav__link--active{color:var(--text)}.nav__link--cta{background:var(--accent-fill);color:#fff!important;padding:0.5rem 1.1rem;border-radius:999px;font-weight:600}.nav__link--cta:hover{background:var(--accent-fill-hover)}.nav__toggle{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;margin-left:auto}.nav__toggle span{display:block;width:22px;height:2px;background:var(--text);border-radius:1px;transition:0.25s}.hero{padding:5rem 0 4rem;overflow:hidden}.hero__grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:3rem;align-items:center}.hero__eyebrow{font-size:0.85rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-2);margin-bottom:1rem}.hero h1{font-size:clamp(2.2rem,4.5vw,3.4rem);line-height:1.15;font-weight:750;margin-bottom:1.25rem}.hero__sub{font-size:1.1rem;color:var(--text-muted);max-width:32rem;margin-bottom:2rem}.hero__actions{display:flex;flex-wrap:wrap;gap:0.85rem}.hero__visual{position:relative;height:320px}.hero__card{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.85rem 1.2rem;font-weight:600;font-size:0.95rem;box-shadow:var(--shadow)}.hero__card--1{top:20%;left:5%}.hero__card--2{top:48%;right:8%}.hero__card--3{bottom:12%;left:18%}.hero__orb{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--accent),transparent 70%);opacity:0.25;top:50%;left:50%;transform:translate(-50%,-50%);filter:blur(20px)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:0.7rem 1.4rem;border-radius:999px;font-weight:600;font-size:0.95rem;border:none;cursor:pointer;transition:0.2s}.btn--primary{background:var(--accent-fill);color:#fff}.btn--primary:hover{background:var(--accent-fill-hover);transform:translateY(-1px)}.btn--ghost{background:transparent;color:var(--text);border:1px solid var(--border)}@media (hover:hover){.btn--ghost:hover{border-color:var(--text-muted)}}.btn--lg{padding:0.9rem 1.8rem;font-size:1rem}.btn--block{width:100%}.stats{padding:2.5rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg-alt)}.stats__grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;text-align:center}.stats__item strong{display:block;font-size:2.2rem;font-weight:750;color:var(--accent-2)}.stats__item span{font-size:0.9rem;color:var(--text-muted)}.section{padding:5rem 0}.section--alt{background:var(--bg-alt)}.section__head{text-align:center;max-width:36rem;margin:0 auto 3rem}.section__head h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:0.6rem}.section__head p{color:var(--text-muted)}.cards{display:grid;gap:1.5rem}.cards--2{grid-template-columns:repeat(2,1fr)}.cards--3{grid-template-columns:repeat(3,1fr)}.cards--4{grid-template-columns:repeat(4,1fr)}.card,.feature,.step,.product-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.6rem;transition:0.2s}.card:hover,.feature:hover{border-color:var(--accent);transform:translateY(-3px)}.card__icon{font-size:1.8rem;margin-bottom:0.9rem}.card h3,.feature h3,.step h3{font-size:1.15rem;margin-bottom:0.5rem}.card p,.feature p,.step p{color:var(--text-muted);font-size:0.95rem}.card__link{display:inline-block;margin-top:1rem;color:var(--accent);font-weight:600;font-size:0.9rem}.card--center{text-align:center}.avatar{width:64px;height:64px;border-radius:50%;background:var(--accent-fill);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.2rem;margin:0 auto 1rem}.page-hero{padding:4rem 0 2.5rem;text-align:center}.page-hero h1{font-size:clamp(2rem,4vw,2.8rem);margin-bottom:0.8rem}.page-hero p{color:var(--text-muted);max-width:36rem;margin:0 auto}.service-row{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;margin-bottom:4rem}.service-row--reverse{direction:rtl}.service-row--reverse>*{direction:ltr}.checklist{margin-top:1.2rem}.checklist li{position:relative;padding-left:1.6rem;margin-bottom:0.5rem;color:var(--text-muted)}.checklist li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}.panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;text-align:center;font-size:2.5rem;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center}.panel--code{font-size:0.85rem;text-align:left;font-family:ui-monospace,monospace;line-height:1.5}.panel small{font-size:0.9rem;color:var(--text-muted);margin-top:0.4rem}.step{text-align:center}.step__num{display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;background:var(--accent-fill);color:#fff;border-radius:50%;font-weight:700;margin-bottom:0.8rem}.cta{padding:5rem 0;text-align:center;background:linear-gradient(180deg,var(--bg-alt),var(--bg))}.cta__inner h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:0.7rem}.cta__inner p{color:var(--text-muted);margin-bottom:1.5rem}.site-footer{padding:4rem 0 1.5rem;border-top:1px solid var(--border);background:var(--bg-alt)}.footer__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:2rem;margin-bottom:2.5rem}.footer__tag{color:var(--text-muted);margin-top:0.8rem;font-size:0.95rem}.site-footer h4{font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:1rem;color:var(--text-muted)}.site-footer ul li{margin-bottom:0.45rem}.site-footer a{color:var(--text);font-size:0.95rem}.site-footer a:hover{color:var(--accent)}.footer__bottom{padding-top:1.5rem;border-top:1px solid var(--border);text-align:center;color:var(--text-muted);font-size:0.9rem}.contact-grid{display:grid;grid-template-columns:1.2fr 0.8fr;gap:3rem}.contact-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.form-field{margin-bottom:1.1rem}.form-field label{display:block;font-size:0.9rem;font-weight:500;margin-bottom:0.4rem}.form-field input,.form-field select,.form-field textarea{width:100%;padding:0.75rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:0.95rem;font-family:inherit}.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--accent)}.form-status{margin-top:1rem;font-size:0.9rem}.contact-info__card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem;margin-bottom:1rem}.contact-info__card h3{font-size:0.95rem;margin-bottom:0.4rem;color:var(--text-muted)}.contact-info__card a{color:var(--accent)}.maps-grid{display:grid;grid-template-columns:1fr;gap:1.5rem}.map-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}.map-card__head{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid var(--border)}.map-card__head h3{font-size:0.95rem}.map-card__head a{color:var(--accent);font-size:0.9rem}.map-card img,.map-card iframe{width:100%;height:240px;border:0;display:block}.catalog-cta{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3rem 2rem}.catalog-cta__icon{font-size:2.5rem;margin-bottom:1rem}.catalog-cta__actions{justify-content:center;margin-top:1.5rem}.product-card{padding:0;overflow:hidden}.product-card img{width:100%;aspect-ratio:1;object-fit:cover}.product-card__body{padding:1.2rem}.split{display:grid;grid-template-columns:1fr 1fr;gap:3rem}.split h2{margin-bottom:1rem}.split p{color:var(--text-muted);margin-bottom:1rem}.chat-widget{position:fixed;bottom:1.5rem;right:1.5rem;z-index:200}.chat-widget__toggle{width:56px;height:56px;border-radius:50%;background:var(--accent-fill);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}.chat-widget__panel{position:absolute;bottom:70px;right:0;width:340px;max-height:380px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden}.chat-widget__panel[hidden]{display:none}.chat-widget__head{display:flex;align-items:center;gap:0.7rem;padding:0.9rem 1rem;border-bottom:1px solid var(--border);background:var(--bg-alt)}.chat-widget__avatar{display:flex;color:var(--accent)}.chat-widget__head-text{flex:1}.chat-widget__head-text strong{display:block;font-size:0.95rem}.chat-widget__head-text small{color:var(--text-muted);font-size:0.8rem}.chat-widget__close{background:none;border:none;color:var(--text-muted);font-size:1.4rem;cursor:pointer;line-height:1}.chat-widget__messages{flex:1;overflow-y:auto;padding:1rem;min-height:120px}.chat-widget__chips{display:flex;flex-wrap:wrap;gap:0.4rem;padding:0 1rem 0.6rem}.chat-widget__form{display:flex;border-top:1px solid var(--border);padding:0.6rem}.chat-widget__form input{flex:1;background:transparent;border:none;color:var(--text);padding:0.5rem;font-size:0.9rem;outline:none}.chat-widget__form button{background:var(--accent-fill);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}@media (max-width:900px){.hero__grid,.service-row,.contact-grid,.maps-grid,.split,.footer__grid{grid-template-columns:1fr}.service-row--reverse{direction:ltr}.cards--4,.cards--3{grid-template-columns:repeat(2,1fr)}.stats__grid{grid-template-columns:repeat(2,1fr)}.hero__visual{display:none}}@media (max-width:640px){.nav__menu{position:fixed;inset:72px 0 auto 0;margin-left:0;background:var(--bg);flex-direction:column;padding:1.5rem;gap:1rem;border-bottom:1px solid var(--border);transform:translateY(-120%);opacity:0;pointer-events:none;transition:0.3s}.nav__menu.open{transform:translateY(0);opacity:1;pointer-events:auto}.nav__toggle{display:flex}.cards--2,.cards--3,.cards--4{grid-template-columns:1fr}.contact-form .form-row{grid-template-columns:1fr}.chat-widget__panel{width:min(360px,calc(100vw - 1.5rem))}}
 .faq{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:0.75rem}.faq details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0 1.4rem}.faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0;font-weight:600}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";flex:none;font-size:1.3rem;line-height:1;color:var(--accent);transition:transform 0.15s ease}.faq details[open] summary::after{transform:rotate(45deg)}.faq details p{padding:0 0 1.2rem;color:var(--text-muted);line-height:1.7}.faq details p a{color:var(--accent);font-weight:600}
 
 /* Product modal */
@@ -291,7 +291,7 @@ a.voice-btn{display:inline-flex;align-items:center;justify-content:center;text-d
 .filter__btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(200px,25vw,320px),1fr));gap:clamp(.9rem,1.6vw,1.5rem)}
 .shot{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:.2s}
-.shot:hover{border-color:var(--accent);transform:translateY(-3px)}
+@media (hover:hover){.shot:hover{border-color:var(--accent);transform:translateY(-3px)}}
 .shot img{width:100%;aspect-ratio:4/3;object-fit:cover}
 .shot figcaption{padding:.9rem 1.05rem 1.1rem}
 .shot h3{font-size:.98rem;line-height:1.35;margin:0 0 .25rem}
@@ -311,7 +311,8 @@ a.voice-btn{display:inline-flex;align-items:center;justify-content:center;text-d
 .shot{position:relative;cursor:pointer}
 .shot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .shot__zoom{position:absolute;top:.55rem;right:.55rem;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgba(24,9,10,.66);color:#fff;opacity:0;transform:scale(.86);transition:opacity .18s,transform .18s;pointer-events:none}
-.shot:hover .shot__zoom,.shot:focus-visible .shot__zoom{opacity:1;transform:scale(1)}
+.shot:focus-visible .shot__zoom{opacity:1;transform:scale(1)}
+@media (hover:hover){.shot:hover .shot__zoom{opacity:1;transform:scale(1)}}
 @media (hover:none){.shot__zoom{opacity:.9;transform:none}}
 .modal--shot .modal__card{max-width:880px}
 .modal--shot .modal__img{max-height:40vh;object-fit:contain;background:rgba(0,0,0,.28)}
@@ -582,7 +583,8 @@ html.js-scroll [data-rv="frame"] > img,html.js-scroll [data-rv="frame"] > pictur
 html.js-scroll [data-rv="frame"].is-in > img,html.js-scroll [data-rv="frame"].is-in > picture > img,
   html.js-scroll [data-rv="frame"].is-in > iframe{clip-path:inset(0 0 0 0)}
 .shot img,.product-card img{translate:0 var(--py,0px);scale:1.16;transition:scale .55s var(--ease-out)}
-.shot:hover img,.shot:focus-visible img,.product-card:hover img{scale:1.25}
+.shot:focus-visible img{scale:1.25}
+@media (hover:hover){.shot:hover img,.product-card:hover img{scale:1.25}}
 .hero__orb,.hero__card{translate:0 var(--py,0px)}
 
 /* --- chips: translucent red pill, solid when active --- */
@@ -988,8 +990,8 @@ html.js-scroll [data-rv="frame"].is-in .media img{clip-path:inset(0 0 0 0)}
 /* the ink overlay that makes the frame read as a paused video */
 .media::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .18s ease;
   background:linear-gradient(188deg,rgba(0,0,0,0) 36%,rgba(0,0,0,.52))}
-.shot:hover .media::before,.shot:focus-visible .media::before,
-.product-card:hover .media::before,.product-card:focus-visible .media::before{opacity:1}
+.shot:focus-visible .media::before,.product-card:focus-visible .media::before{opacity:1}
+@media (hover:hover){.shot:hover .media::before,.product-card:hover .media::before{opacity:1}}
 
 /* progress rail: 3px along the bottom edge of the frame, fills while the clip runs */
 .media::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3;pointer-events:none;
@@ -1003,17 +1005,30 @@ html.js-scroll [data-rv="frame"].is-in .media img{clip-path:inset(0 0 0 0)}
 
 html.js-scroll .shot.is-in .media img,html.js-scroll .product-card.is-in .media img{
   animation:bh-clip-intro 2.6s ease-out 1}
-html.js-scroll .shot:hover .media img,html.js-scroll .shot:focus-visible .media img,
-html.js-scroll .product-card:hover .media img,html.js-scroll .product-card:focus-visible .media img{
+html.js-scroll .shot:focus-visible .media img,
+html.js-scroll .product-card:focus-visible .media img{
   animation:bh-clip-loop 13s ease-in-out infinite}
-html.js-scroll .shot:hover .media::after,html.js-scroll .shot:focus-visible .media::after,
-html.js-scroll .product-card:hover .media::after,html.js-scroll .product-card:focus-visible .media::after{
+html.js-scroll .shot:focus-visible .media::after,
+html.js-scroll .product-card:focus-visible .media::after{
   animation:bh-scrub 13s linear infinite}
+/* The pointer halves move here because a tap cannot stop them. `is-view` above already has the
+   phone playing the same clip, so the hover rule adds no motion a finger is owed — it restates the
+   shorthand, which restarts a running animation at 0%, and Blink keeps `:hover` matched after the
+   lift, so the frame the visitor walked away from pans forever. Measured on the phone engine at
+   390x844 (tools/phonefx.mjs graded `.shot` as never settling after the tap was lifted). Held by
+   tests/touch-effects.test.mjs. */
+@media (hover:hover){
+html.js-scroll .shot:hover .media img,html.js-scroll .product-card:hover .media img{
+  animation:bh-clip-loop 13s ease-in-out infinite}
+html.js-scroll .shot:hover .media::after,html.js-scroll .product-card:hover .media::after{
+  animation:bh-scrub 13s linear infinite}
+}
 
 /* twilio's play badge: a 12px triangle in a white disc that grows on hover */
 .shot__zoom{top:50%;left:50%;right:auto;bottom:auto;margin:0;translate:-50% -50%;width:56px;height:56px;z-index:4;
   background:#fff;color:#1b0b0c;border:0;opacity:0;transform:none;scale:.86;transition:opacity .2s ease,scale .28s var(--ease-out)}
-.shot:hover .shot__zoom,.shot:focus-visible .shot__zoom{opacity:1;scale:1.16}
+.shot:focus-visible .shot__zoom{opacity:1;scale:1.16}
+@media (hover:hover){.shot:hover .shot__zoom{opacity:1;scale:1.16}}
 .shot__zoom svg{width:22px;height:22px;display:block;margin-left:2px}
 
 @media (prefers-reduced-motion:reduce){
@@ -1372,10 +1387,14 @@ p{line-height:var(--t-lh-body)}
    arrival, a loop under the pointer, and the scrub rail on the bottom edge */
 .exp__card .media img{translate:0 var(--py,0px);scale:1.16}
 html.js-scroll .exp__card.is-in .media img{animation:bh-clip-intro 2.6s ease-out 1}
-html.js-scroll .exp__card:hover .media img,html.js-scroll .exp__card:focus-within .media img{
-  animation:bh-clip-loop 13s ease-in-out infinite}
-html.js-scroll .exp__card:hover .media::after,html.js-scroll .exp__card:focus-within .media::after{
-  animation:bh-scrub 13s linear infinite}
+html.js-scroll .exp__card:focus-within .media img{animation:bh-clip-loop 13s ease-in-out infinite}
+html.js-scroll .exp__card:focus-within .media::after{animation:bh-scrub 13s linear infinite}
+/* Same reason as the shot layer above: the phone already gets this loop from is-view, and a hover
+   animation a tap cannot lift just restarts the one that is running. */
+@media (hover:hover){
+html.js-scroll .exp__card:hover .media img{animation:bh-clip-loop 13s ease-in-out infinite}
+html.js-scroll .exp__card:hover .media::after{animation:bh-scrub 13s linear infinite}
+}
 @media (prefers-reduced-motion:reduce){.exp__card .media img,.exp__card .media::after{animation:none}}
 .review,.reviews-empty{z-index:1}
 
@@ -1550,7 +1569,11 @@ html[dir="rtl"] .flow--live .flow__items{animation-name:flow-right}
 @keyframes flow-right{to{transform:translateX(var(--flow-shift,0px))}}
 /* Reaching for a card means wanting to read it, so the rail holds still on hover,
    on keyboard focus and while a pointer is down anywhere on it. */
-.flow:hover .flow__items,.flow:focus-within .flow__items,.flow.is-held .flow__items{animation-play-state:paused}
+.flow:focus-within .flow__items,.flow.is-held .flow__items{animation-play-state:paused}
+/* The cursor half only, because a tap cannot put the rail back. `is-held` is set on pointerdown,
+   which a finger fires too, so the hold is already earned — what `:hover` adds on a phone is a rail
+   that stays frozen on the card the visitor walked away from. */
+@media (hover:hover){.flow:hover .flow__items{animation-play-state:paused}}
 .flow__card{flex:0 0 auto;width:min(76vw,304px);text-align:start;font-family:inherit;color:inherit}
 .flow__card h3{font-size:var(--t-fs-40);margin-bottom:.2rem}
 .flow__card .card__link{margin-top:.55rem}
@@ -1885,7 +1908,10 @@ html[dir="rtl"] .checklist li::before{left:auto;right:0}
 @keyframes tst-rise{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 @keyframes tst-fall{from{transform:translateY(-50%)}to{transform:translateY(0)}}
 /* one pointer stops the whole wall: reading a drifting line of text is otherwise a race */
-.tst:hover .tst__track,.tst:focus-within .tst__track,.tst.is-held .tst__track{animation-play-state:paused}
+.tst:focus-within .tst__track,.tst.is-held .tst__track{animation-play-state:paused}
+/* Same reason as the flow rail: a tap leaves `:hover` matched, and the wall would stand still for
+   the rest of the visit. The phone gets its hold from `:active`, in the touch block below. */
+@media (hover:hover){.tst:hover .tst__track{animation-play-state:paused}}
 .tst__copy [aria-hidden="true"],.tst__copy--clone{pointer-events:none}
 /* Targeted by id rather than by class: the band's markup nests everything under
    .container, a direct-child selector would miss it, and a plain descendant one
@@ -3436,9 +3462,19 @@ html.js-pstory .pstory__run{height:calc(3 * (100vh - var(--nav-h)));height:calc(
      has not decided anything yet stacks all three at once. Charged honestly that is
      600px of an 844px screen, which leaves a stage too short to hold a picture at all.
      The stage therefore pays for the queue up to a limit and lets the notices overlap
-     it beyond that: they are dismissible and the picture is not. */
+     it beyond that: they are dismissible and the picture is not.
+
+     --stage-cap is that limit, and 128px is not a round guess. tools/phonefx.mjs walks a
+     curve of charges through the drivers' own fit test at 390x844 in Blink: the catalog's
+     #featured shelf is the tightest of the four pinned bands — it still stands at a 128px
+     charge and falls back to a plain grid at 160, while both home shelves and the process
+     story hold to 192. At or under 128 every band on the site stands as a stage, and with
+     it the sideways pan and the media's 3D turn, both of which live only on a paged band
+     and were therefore dead on every phone visit. It is named on the band rather than the
+     root because the two scripts measure the stage through the band they own. */
   .pinband, .pstory{
-    --stage-queue:var(--queue-lock, var(--queue-h, 0px));
+    --stage-cap:128px;
+    --stage-queue:min(var(--stage-cap), var(--queue-lock, var(--queue-h, 0px)));
     --stage-h:max(52vh, calc(100vh - var(--nav-h) - var(--stage-queue)))}
   @supports (height:100svh){
     .pinband, .pstory{
@@ -3469,8 +3505,20 @@ html.js-pstory .pstory__run{height:calc(3 * (100vh - var(--nav-h)));height:calc(
      the far edge of a 342px card further inboard than they do on a 743px panel, so
      here the 20deg the shelves use on a wide screen took four fifths of it — the
      picture painted 74% of the column it was drawn into. Eight degrees keeps the
-     swing the band reads as, and a scale of one puts the near corner back inside
-     the clip now that the turn is too shallow to lift it out. */
+     swing the band reads as.
+
+     The scale stays one because this sheet cannot answer for it: a turn stands the
+     card taller by (w/2)·sin θ ÷ perspective, which is a function of the width the
+     driver writes per card, so one constant would have to serve the tightest case in
+     the range and shrink every phone for it. Measured at 390x844 in Blink on the
+     settled band, a scale of one let catalog #featured paint 389 tall into a window
+     376 and shear 13px off each near corner; the same clip took 15px off home
+     #portfolio, 14px off #customer-experience and 13px off engineering #web-catalog,
+     and 23px at the 719px end of this query. js/pinband.js now publishes each card's
+     own stand-back on the card, which is where this number is obeyed — the inline
+     declaration outranks the rule below, and one written on the strip would lose to
+     it. Here it stays the resting value: 0.976 for the 342px card a 390px viewport
+     writes, 0.955 at the 640px of --pin-one-w. */
   .pinband--paged .pinband__window .shots>*,
   .pinband--paged .pinband__window .cards>*,
   .pinband--paged .pinband__window .exp__items>*{--turn-deg:8deg;--turn-fit:1}
@@ -3953,14 +4001,13 @@ html.is-flying *,html.is-flying *::before,html.is-flying *::after{
    ========================================================================== */
 @media (hover:none){
   /* --- what a tap must not leave behind --- */
-  .shot:hover,.card:hover,.feature:hover{border-color:var(--border);transform:none}
-  .shot:hover img,.product-card:hover img{scale:1.16}
+  .card:hover,.feature:hover{border-color:var(--border);transform:none}
   .filter__btn:hover{color:var(--text-muted);border-color:var(--border)}
   .theme-toggle:hover{border-color:var(--border);color:var(--text-muted)}
   .btn--primary:hover{transform:none}
   .footer-social a:hover,.footer-social a:focus-visible,
   .social-rail__btn:hover,.social-rail__btn:focus-visible{
-    color:var(--text-muted);border-color:var(--border);background:none;translate:0 0;outline:none}
+    color:var(--text-muted);border-color:var(--border);background:none;translate:0 0;outline:none;transform:none}
   .card:hover .card__icon,.card:hover .icon-tile,.feature:hover .icon-tile{
     background:rgba(var(--accent-rgb),.10);color:var(--accent);border-color:rgba(var(--accent-rgb),.22);transform:none}
   .nav__link:hover::after{right:100%}
@@ -4002,6 +4049,22 @@ html.is-flying *,html.is-flying *::before,html.is-flying *::after{
   html.js-scroll .exp__card.is-view .media img{
     animation:bh-clip-intro 2.6s ease-out 1,bh-clip-loop 13s ease-in-out 2.6s infinite}
   html.js-scroll .exp__card.is-view .media::after{animation:bh-scrub 13s linear 2.6s infinite}
+
+  /* --- the lifts this block never named, and the press that takes each one's
+         place. Only the travel is restated, never the colour: on every one of
+         these surfaces the hover border is the border the selected state already
+         owns (`.collection.is-on`, `.filter__btn.is-active`), so killing it would
+         strip the chip the visitor is standing on. --- */
+  .more-item:hover,.tool:hover,.msg-mic:hover,.filter__btn:hover,.collection:hover{transform:none}
+  .eng-sectors li:hover{transform:none}
+  .site-footer a:hover::after{transform:scaleX(0)}
+  .more-item:active,.tool:active{transform:translateY(-2px)}
+  .collection:active,.eng-sectors li:active{transform:translateY(-3px)}
+  .msg-mic:active{transform:scale(1.12)}
+  .filter__btn:active{transform:translateY(-2px)}
+  .site-footer a:active::after{transform:scaleX(1)}
+  .footer-social a:active{transform:translateY(-2px)}
+  .shot:active .shot__zoom{opacity:1;scale:1.16}
 }
 
 /* The hero's scroll cue was switched off with the hero's full height, but the
@@ -4016,6 +4079,9 @@ html.is-flying *,html.is-flying *::before,html.is-flying *::after{
    sheared hard at the edge; and a pointer that stops the wall does not exist, so
    the press does it instead. */
 @media (max-width:640px){
+  /* One column instead of three, so the window is cut shorter than the desk's 62vh — a single
+     column that fills the phone screen would push the rest of the band off it. */
+  .tst{--tst-h:min(52vh,26rem)}
   .tst--live .tst__col,.tst--measuring .tst__col{height:var(--tst-h);
     -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 13%,#000 87%,transparent 100%);
     mask-image:linear-gradient(to bottom,transparent 0,#000 13%,#000 87%,transparent 100%)}
@@ -5576,11 +5642,16 @@ html[data-theme="light"] :is(.section,.section--alt):not(.cta):not(.band--ink):n
 /* The lift is a deliberate break with the no-lift rule the twilio port wrote at
    `.card:hover{transform:none}`: on ivory a shadow alone reads as a smudge, and
    it is the movement of the object away from the page that sells the pool. The
-   catalog's product cards stay out of this, on the owner's standing order. */
-html[data-theme="light"] :is(.section,.section--alt):not(.cta):not(.band--ink):not(.band--exp)
-  :is(.card,.feature,.panel,.contact-info__card,.map-card,.catalog-cta,.rail-card,.kpi,.step,.collection):hover{
-  box-shadow:var(--edge-lit),var(--pool-lift);transform:translateY(-4px);
-  border-color:rgba(38,16,15,.18)}
+   catalog's product cards stay out of this, on the owner's standing order.
+   It is a cursor's effect, so it is asked of a cursor: left ungated it outranks
+   the touch block on specificity and source order, and a phone keeps a card
+   lifted 4px after the tap ends. The press below is the same movement, earned. */
+@media (hover:hover){
+  html[data-theme="light"] :is(.section,.section--alt):not(.cta):not(.band--ink):not(.band--exp)
+    :is(.card,.feature,.panel,.contact-info__card,.map-card,.catalog-cta,.rail-card,.kpi,.step,.collection):hover{
+    box-shadow:var(--edge-lit),var(--pool-lift);transform:translateY(-4px);
+    border-color:rgba(38,16,15,.18)}
+}
 
 html[data-theme="light"] .btn--primary{position:relative;overflow:hidden;
   box-shadow:inset 0 0 0 var(--t-bw2) var(--accent-fill),0 12px 24px -12px rgba(var(--brand-red-rgb),.62)}
@@ -5899,7 +5970,9 @@ body[data-nav="home"] :is(.card,.feature){
 html[data-theme="light"] body[data-nav="home"] :is(.card,.feature){
   background-image:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0) 58%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 rgba(38,16,15,.05),var(--home-lift)}
-body[data-nav="home"] :is(.card,.feature):hover{transform:translateY(-4px);border-color:rgba(89,214,255,.34)}
+@media (hover:hover){
+  body[data-nav="home"] :is(.card,.feature):hover{transform:translateY(-4px);border-color:rgba(89,214,255,.34)}
+}
 body[data-nav="home"] .hero__card{z-index:3;border-color:var(--home-hair);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 38px -22px rgba(0,0,0,.78)}
 body[data-nav="home"] .hero__orb{z-index:0;opacity:.5;filter:blur(18px);
@@ -6344,4 +6417,97 @@ body.report-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .proof__card{transition:none}
   .proof__card:hover,.proof__card:focus-visible{transform:none}
+}
+
+/* ==========================================================================
+   THE TOUCH LATCHES THE LATER BANDS LEFT BEHIND  (2026-11-30)
+   The block at 3976 can only answer the hover rules that were written before it:
+   everything added after that line wins on source order alone, so a phone kept the
+   motion a cursor was supposed to hand back — the paged shelf's card stayed leaned
+   3px out of its row, the assistant bubble stayed swollen where it overlaps the
+   cookie strip, the primary button's sheen parked itself half across the button and
+   stopped. Measured in Blink at 390x844 and now held by tests/touch-effects.test.mjs:
+   a transform a cursor applies must be answered by a rule the touch device actually
+   lands on — same element, same property, equal specificity and later in the file or
+   higher.
+   Two rules are answered where they are written instead, by asking for a cursor with
+   `@media (hover:hover)`: the ivory card pool and home's cyan lift name their
+   surfaces seven compounds deep, so a neutraliser that out-ranks them also out-ranks
+   every press in the sheet, and the phone would be left with neither motion.
+   ========================================================================== */
+@media (hover:none){
+  /* The paged shelf: the driver owns this card's transform, so the answer keeps the
+     turn and the stand-back and gives back only the 3px the cursor borrowed. The
+     press then leans harder and pays for the extra height with its own stand-back —
+     a turned card paints 1/(1-(w/2)sinθ/P) of its box, so 1.6x the turn inside 0.04
+     less scale ends up smaller than the card at rest, never past the window clip. */
+  .pinband--paged .pinband__window .shot:hover{
+    transform:perspective(var(--turn-persp)) rotateY(var(--turn)) scale(var(--turn-fit))}
+  .pinband--paged .pinband__window .shot:active{
+    transform:perspective(var(--turn-persp)) rotateY(calc(var(--turn) * 1.6)) scale(calc(var(--turn-fit) - .04))}
+  /* A partner chip and a proof card are both links out; each keeps the hover's own
+     border, which is the colour it is already wearing while it is focused. */
+  .company--out:hover,.proof__card:hover{transform:none}
+  .company--out:active{border-color:var(--accent);transform:translateY(-2px)}
+  .proof__card:active{border-color:var(--accent);transform:translateY(-3px)}
+  /* The theme overlay's button: `background` there is a shorthand, so the rest is
+     restated as a colour alone — 5171 lays the studio's gold gradient over it and a
+     shorthand here would take that off the button for good. */
+  .light-overlay__btn:hover{transform:none}
+  .light-overlay__btn:active{transform:scale(1.06)}
+  /* The primary button's sheen: parked off the left edge at rest, swept by the press.
+     Both themes carry their own rule, and each needs its own answer. */
+  html:not([data-theme="light"]) .btn--primary:hover::after{transform:translate3d(-108%,0,0)}
+  html[data-theme="light"] .btn--primary:hover::after{transform:translate3d(-108%,0,0)}
+  html:not([data-theme="light"]) .btn--primary:active::after{transform:translate3d(108%,0,0)}
+  html[data-theme="light"] .btn--primary:active::after{transform:translate3d(108%,0,0)}
+  /* The assistant's bubble. Its resting transform IS the lift that clears the cookie
+     strip (5993), so the answer restates that lift instead of writing `transform:none`
+     and dropping the bubble under the bar; the glow and the halo are cursor language
+     and go back to their rest, and the press earns all three. The resting fill and
+     shadow belong to 450 and 1586. */
+  .chat-widget__toggle:hover{transform:translateY(calc(-1 * var(--lift)));
+    background-color:var(--accent-fill);box-shadow:inset 0 1px 0 var(--glass-hair),0 6px 16px -9px rgba(0,0,0,.5)}
+  .chat-widget__toggle:hover::before{opacity:.45}
+  .chat-widget__toggle:hover::after{opacity:0}
+  .chat-widget__toggle:active{transform:translateY(calc(-1 * var(--lift))) scale(1.12);
+    background-color:var(--accent-fill-hover)}
+  .chat-widget__toggle:active::before{opacity:.9}
+  .chat-widget__toggle:active::after{opacity:1}
+  /* The rating row: the tap keeps focus, so the lift is re-granted for `:focus-within`
+     rather than cancelled — a finger gets the feedback the star is on. */
+  .feedback__star:hover{transform:none;background:transparent}
+  .feedback__star:active,.feedback__star:focus-within{background:rgba(var(--accent-fill-rgb),.12);transform:translateY(-1px)}
+  /* The testimonial glass, which the specular group at 4011 never named: a finger
+     never parks inside a pane, so the light arrives with the press. */
+  .review,.reviews-empty{--gx:50%;--gy:34%}
+  .review:hover::after,.reviews-empty:hover::after{opacity:0}
+  .review:active::after,.reviews-empty:active::after{opacity:1}
+  /* Home's cards and the ivory pool, both answered behind `@media (hover:hover)`
+     above: this is the same movement, earned by the press instead. The stat tiles
+     stay flat here as they do everywhere on a phone. */
+  body[data-nav="home"] .card:active,body[data-nav="home"] .feature:active{
+    transform:translateY(-4px);border-color:rgba(89,214,255,.34)}
+  html[data-theme="light"] :is(.section,.section--alt):not(.cta):not(.band--ink):not(.band--exp)
+    :is(.card,.feature,.panel,.contact-info__card,.map-card,.catalog-cta,.rail-card,.step,.collection):active{
+    box-shadow:var(--edge-lit),var(--pool-lift);transform:translateY(-4px)}
+}
+
+/* A reduced-motion press leaves the card exactly where the page put it: the paged
+   shelf keeps its lean, the bubble keeps its cookie lift, and nothing travels. This
+   sits after every touch rule on purpose — the cancels written earlier in the sheet
+   are outranked by the presses above, so it is here that they take them back. The
+   small scales a chip takes (`.filter__btn:active`, `.btn:active`) stay: they track
+   the finger rather than move anything across the page. */
+@media (prefers-reduced-motion:reduce){
+  .pinband--paged .pinband__window .shot:active{
+    transform:perspective(var(--turn-persp)) rotateY(var(--turn)) scale(var(--turn-fit))}
+  .chat-widget__toggle:active{transform:translateY(calc(-1 * var(--lift)))}
+  .card:active,.feature:active,.product-card:active,.more-item:active,.tool:active,
+  .collection:active,.eng-sectors li:active,.company--out:active,.proof__card:active,
+  .footer-social a:active,.filter__btn:active,.msg-mic:active,.light-overlay__btn:active,
+  body[data-nav="home"] .card:active,body[data-nav="home"] .feature:active{transform:none}
+  html[data-theme="light"] :is(.section,.section--alt):not(.cta):not(.band--ink):not(.band--exp)
+    :is(.card,.feature,.panel,.contact-info__card,.map-card,.catalog-cta,.rail-card,.step,.collection):active{transform:none}
+  .shot:active .shot__zoom{scale:1}
 }

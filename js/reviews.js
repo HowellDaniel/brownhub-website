@@ -101,7 +101,11 @@
   }
 
   function measure() {
-    const live = matchMedia("(min-width:641px)").matches && !reduced();
+    /* Not width-gated: the phone gets its own window (style.css cuts `.tst--live .tst__col` to
+       --tst-h below 641px) and one column instead of three, so a wall long enough to scroll has the
+       same drift on a finger as under a cursor. A column that fits its window is still left static
+       by the height test below, which is why the owner's two short quotes do not move on either. */
+    const live = !reduced();
     /* The columns only take their wall height once the class is on, so measuring
        happens against the same clamp the animation will scroll inside. */
     grid.classList.add("tst--measuring");

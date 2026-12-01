@@ -57,10 +57,18 @@
      that geometry for the visit (#580 — the same rule js/pinband.js keeps, in the same
      words), so the room a step is measured against is the room the band was given, not the
      one the notices have since asked for. Until the band has a number of its own it is the
-     page's, and the page's is the live one. */
+     page's, and the page's is the live one.
+
+     It is then capped by --stage-cap, which is what css/style.css spends on --stage-queue.
+     Read from the band rather than repeated here: the stage's height comes from the capped
+     number, so a fits() that demanded the raw one would keep the story stacked for room the
+     CSS never actually took — which is exactly how the process story came to spend every
+     phone visit as a plain stack. */
   const owed = () => {
     const held = parseFloat(band.style.getPropertyValue("--queue-lock"));
-    return held >= 0 ? held : charge();
+    const raw = held >= 0 ? held : charge();
+    const cap = parseFloat(getComputedStyle(band).getPropertyValue("--stage-cap"));
+    return cap >= 0 && cap < raw ? cap : raw;
   };
   /* The same marker js/pinband reads: a phone is the screen that asks its stage to pay for
      the bottom queue, and on that screen the queue is still being built while the page

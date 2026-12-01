@@ -172,23 +172,42 @@ const min = readFileSync(path.join(root, "css/style.min.css"), "utf8");
 const pin = strip(readFileSync(path.join(root, "js/pinband.js"), "utf8"));
 const story = strip(readFileSync(path.join(root, "js/pstory.js"), "utf8"));
 
-test("the stage spends the band's own number before the page's live queue", () => {
+test("the stage spends the band's own number, bounded by a phone's cap", () => {
   /* One expression, on the band, in both viewport variants: the lock is what a read band
      keeps, and a band nobody has reached yet still follows --queue-h like the rest of the
      page. If the chain ever goes back to :root, one notice re-fits every stage at once —
      which is the defect, measured at 0.4208 for a band the reader was standing in. */
-  assert.match(css, /--stage-queue:var\(--queue-lock, var\(--queue-h, 0px\)\)\;/,
-    "css/style.css: the stage no longer prefers the band's locked queue");
-  const spent = css.indexOf("--stage-queue:var(--queue-lock");
+  assert.match(css, /--stage-queue:min\(var\(--stage-cap\), var\(--queue-lock, var\(--queue-h, 0px\)\)\)\;/,
+    "css/style.css: the stage no longer prefers the band's locked queue, bounded by the cap");
+  const spent = css.indexOf("--stage-queue:min(var(--stage-cap)");
   const named = css.lastIndexOf(".pinband, .pstory{", spent);
-  assert.ok(named >= 0 && spent - named < 60,
+  assert.ok(named >= 0 && spent - named < 90,
     "css/style.css: --stage-queue is not named on the band");
   assert.ok(!/:root\{[^}]*--stage-/.test(css),
     "css/style.css: a stage height is back on :root, so one notice moves every band");
+  /* --stage-cap is the difference between a phone that shows the pinned layer and one that
+     does not. Measured at 390x844 in Blink (tools/phonefx.mjs, 2026-11-30): the bottom queue
+     charges 366-369px — the chat bubble, the consent bar and the report pair stacked — which
+     left every pinned band too little window for a single card, so all four fell back to the
+     plain grid and took the sideways pan and the media's 3D turn down with them. The cap is
+     the highest charge the tightest band still stands under: catalog's #featured holds at 128
+     and fails at 160, while the home shelves and the process story reach 192. It is named on
+     the band, not the root, so the freeze above still holds. */
+  assert.match(css, /\.pinband, \.pstory\{[^}]*--stage-cap:128px/,
+    "css/style.css: the phone's stage cap is gone, so the notices own the whole screen again");
   // And the file the phone actually downloads says the same thing.
-  assert.ok(min.includes("--stage-queue:var(--queue-lock,var(--queue-h,0px))") ||
-    min.includes("--stage-queue:var(--queue-lock, var(--queue-h, 0px))"),
+  assert.ok(min.includes("--stage-queue:min(var(--stage-cap),var(--queue-lock,var(--queue-h,0px)))") ||
+    min.includes("--stage-queue:min(var(--stage-cap), var(--queue-lock, var(--queue-h, 0px)))"),
     "css/style.min.css: the shipped sheet does not spend the band's lock");
+  /* The story driver flips an arrangement rather than writing geometry, and it decides by
+     arithmetic — so it has to clamp the same way the sheet does. Ask it for the raw charge and
+     it keeps the process story stacked for room the CSS never took, which is exactly how the
+     phone spent every visit on a plain list. */
+  const owed = block(story, at2(story, /\bconst owed = \(\) => \{/, "the queue reading"));
+  assert.match(owed, /getPropertyValue\("--stage-cap"\)/,
+    "js/pstory.js: fits() demands room the capped stage does not have");
+  assert.match(owed, /getPropertyValue\("--queue-lock"\)/,
+    "js/pstory.js: fits() ignores the band's own number");
 });
 
 test("both stage drivers name the lock once, ahead of sight", () => {
@@ -319,8 +338,10 @@ test("the story measures its room against the number it holds, not the live queu
   const owed = story.slice(story.search(/\bconst owed = \(\) => \{/));
   assert.match(owed.slice(0, 400), /getPropertyValue\("--queue-lock"\)/,
     "js/pstory.js: owed() does not read the band's own lock");
-  assert.match(owed.slice(0, 400), /return held >= 0 \? held : charge\(\);/,
+  assert.match(owed.slice(0, 400), /const raw = held >= 0 \? held : charge\(\);/,
     "js/pstory.js: owed() does not fall back to the live queue");
+  assert.match(owed.slice(0, 400), /return cap >= 0 && cap < raw \? cap : raw;/,
+    "js/pstory.js: owed() demands the raw charge, so it keeps the story stacked for room CSS never took");
   const fits = story.slice(story.search(/function fits\(\) \{/));
   assert.match(fits.slice(0, 500), /innerHeight - navH\(\) - owed\(\)/,
     "js/pstory.js: fits() is measured against the live queue again");

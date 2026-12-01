@@ -65,10 +65,16 @@ function selectors(prelude) {
 const ALL = rules(stripComments(css));
 
 /* The declaration a browser finally applies to `selector` for `prop`: the last rule
-   in the sheet that names it, with the media query that gates it. */
+   in the sheet that names it, with the media query that gates it.
+   A pointer is what this file argues about — the queue the bubble clears, the card it
+   lifts over — so a declaration a device with no cursor never reads is not part of the
+   answer. The tail `@media (hover:none)` block restates `.chat-widget__toggle:hover`
+   without the grow on purpose (that is the latch #653 removes), and what a finger gets
+   instead is proved by tests/touch-effects.test.mjs, not here. */
 function effective(selector, prop) {
   let found = null;
   for (const r of ALL) {
+    if (r.media && /hover\s*:\s*none/.test(r.media)) continue;
     if (!selectors(r.selector).includes(selector)) continue;
     for (const decl of r.body.split(';')) {
       const [name, ...rest] = decl.split(':');

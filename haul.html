@@ -331,6 +331,31 @@ body.report-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .report-pill,.report-modal__close{transition:none}
 }
+
+/* A thumb never leaves: it taps and moves on, and the browser keeps :hover switched on
+   until the next navigation. This page dresses itself, one inline <style>, so none of
+   the site's touch block reaches it — every lift here was a permanent mark. Each rest
+   is restated with the surface's own rest tokens (not a shared border, which is what
+   makes the difference on a glass card), then the same feedback is earned by the press.
+   Held by tests/touch-effects.test.mjs. */
+@media (hover:none){
+  .card:hover{transform:none;border-color:var(--glass-border);
+    box-shadow:var(--shadow),inset 0 1px var(--glass-highlight)}
+  .btn.primary:hover{background:linear-gradient(135deg,var(--accent-fill),var(--accent-fill-d));
+    transform:none;box-shadow:0 10px 28px rgba(var(--accent-rgb),.22),inset 0 1px rgba(255,255,255,.2)}
+  .btn.ghost:hover{border-color:var(--glass-border);transform:none;
+    box-shadow:inset 0 1px var(--glass-highlight)}
+  .light-overlay__btn:hover{background-image:linear-gradient(135deg,#c19766 0%,#b17d40 100%);
+    transform:none;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 18px 55px rgba(177,125,64,.35)}
+  .card:active{transform:translateY(-3px);border-color:var(--accent-2);
+    box-shadow:0 18px 44px rgba(0,0,0,.16),inset 0 1px var(--glass-highlight)}
+  .btn.primary:active,.btn.ghost:active{transform:translateY(-1px) scale(.98)}
+  .light-overlay__btn:active{transform:scale(1.06)}
+}
+/* A reduced-motion thumb keeps the colour and loses the travel. */
+@media (hover:none) and (prefers-reduced-motion:reduce){
+  .card:active,.btn.primary:active,.btn.ghost:active,.light-overlay__btn:active{transform:none}
+}
 </style>
 </head>
 <body>

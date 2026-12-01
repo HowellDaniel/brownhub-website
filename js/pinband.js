@@ -126,6 +126,8 @@
     this.paged = false;
     this.decided = false;
     this.pending = undefined;
+    /* The card whose picture costs the row its height, recorded by whichever axis measured it. */
+    this.tall = null;
     this.reasker = 0;
     /* The room and the queue the last applied pass actually wrote geometry for. */
     this.shape = undefined;
@@ -336,33 +338,73 @@
     return this.body.clientHeight - used - n * (parseFloat(b.rowGap) || parseFloat(b.gap) || 0);
   };
 
+  /* What a picture gives when the row is `over` short of the room: the height it comes down
+     to, and what the row still owes after giving it. Rounded down, so the picture always gives
+     at least what the row asked for. Rounding to nearest handed back half a pixel often enough
+     to matter: at 1440x900 on two pixels the shelf's row was 548 against 516.5 of room, the
+     flyer gave up 522 -> 491 where 490.5 was asked, and the half pixel left over was reported
+     as a debt of one. The next pass measured a row 517 tall against the same room, could not
+     give a fraction of a pixel, and called the stage impossible — so the whole pinned shelf
+     fell back to the plain grid and the visitor saw a 241-pixel stamp instead of the
+     490-pixel mat the same code had just measured out. A shortfall is a whole pixel or it is
+     nothing. tests/pinband-trim.test.mjs runs this text rather than paraphrasing it. */
+  const pay = (over, h, floor) => {
+    if (over <= 0) return [h, 0];
+    const next = Math.max(floor, Math.floor(h - over));
+    return [next, Math.max(0, Math.round(over - Math.max(0, h - next)))];
+  };
+
+  /* The picture a card owns, which is the only part of it trim() can shorten. A card's own box
+     cannot answer "who made this row" because the shelf aligns by stretch: every card is pulled
+     to the height of the tallest neighbour and reports it. Measured on catalog.html at 390x844
+     (2026-11-30), the four flyer cards stood 384 tall on their own and reported the 514 of the
+     print-sample cards beside them, so picking the row-setter by box named a 273px picture as the
+     debtor for a 138px shortfall the 380px mat next to it could have paid in full — and the stage
+     was torn down for a debt that did not exist. Reading the same element trim() shrinks means the
+     picker and the ledger can never disagree about which number was spent.
+
+     The layout box of that element, not the painted one, because the number this returns is spent
+     as a layout height (`--pin-media-h`, which css/style.css:2941 hands to `.media{height:}` and
+     :4141 turns round into a mat width) while every card on a paged shelf also wears a rotateY that
+     paints it 2.4-4.7% taller than it lays out. Billing a painted height against a layout shortfall
+     took back less room than the row was charged for: the card ended 4-5px taller than the window
+     clipping it before the lean's own growth was counted at all. tests/pinband-trim.test.mjs runs
+     both readers. */
+  const give = (c) => (c.querySelector(".media") || c).offsetHeight;
+
+  /* How far a card has to be stood back so its own turn does not carry it past the clip. A turn of
+     `deg` at a perspective of `persp` brings the near edge (w/2)·sin θ closer to the eye, and that
+     stands the painted box 1/(1 − (w/2)·sin θ ÷ persp) taller than the box the row is laid out in.
+     Standing back by the same fraction cancels it exactly, which is the reasoning css/style.css:3263
+     gives for the desk's `--turn-fit:0.89` — a number picked by hand for a 620px card at twenty
+     degrees, where this formula reports 0.893. Rounded down, so a stand-back can never be the thing
+     that leaves a corner outside the window. */
+  const standBack = (w, deg, persp) => {
+    if (!deg || !persp) return 1;
+    return Math.floor((1 - (w / 2) * Math.abs(Math.sin(deg * Math.PI / 180)) / persp) * 1000) / 1000;
+  };
+
   /* The shortfall comes off the picture, which is the only part of a card free to
-     shrink without losing a word. Measured off the first card of the set and handed to
-     CSS as one number, so a band whose picture fills its card (the experience rail)
+     shrink without losing a word. Measured off the card that made the row its height and
+     handed to CSS as one number, so a band whose picture fills its card (the experience rail)
      trims its card instead of its frame. Only ever set while the row overflows: the
      shortened row then fits, the pass asks for nothing more, and the observer that the
      change itself wakes finds nothing left to change. Growing back is a deliberate
      non-event — a stale cut reads as a slightly wider crop, while a value that traded
      places with its own effect on the row would never settle. */
   Band.prototype.trim = function (over) {
-    if (over <= 0) return 0;
-    const card = this.cards[0];
-    const m = card && (card.querySelector(".media") || card);
-    const h = m.getBoundingClientRect().height;
+    const card = this.tall || this.cards[0];
+    const h = card ? give(card) : 0;
     const floor = parseFloat(getComputedStyle(this.band).getPropertyValue("--pin-floor")) || FLOOR;
-    /* Rounded down, so the picture always gives at least what the row asked for. Rounding
-       to nearest handed back half a pixel often enough to matter: at 1440x900 on two pixels
-       the shelf's row was 548 against 516.5 of room, the flyer gave up 522 -> 491 where
-       490.5 was asked, and the half pixel left over was reported as a debt of one. The next
-       pass measured a row 517 tall against the same room, could not give a fraction of a
-       pixel, and called the stage impossible — so the whole pinned shelf fell back to the
-       plain grid and the visitor saw a 241-pixel stamp instead of the 490-pixel mat the
-       same code had just measured out. A shortfall is a whole pixel or it is nothing. */
-    const next = Math.max(floor, Math.floor(h - over));
-    if (next !== h) this.strip.style.setProperty("--pin-media-h", next + "px");
+    /* Asking the first card instead of the row's own tall card is what killed the catalog's
+       shelf on a phone: 35 items mixing portrait and landscape mats, so the picture costing
+       the row its 514px stood at 380 while cards[0] held 273 — 138px of shortfall against a
+       picture that could give 138 was booked as a 15px debt, and the stage was torn down. */
+    const gave = pay(over, h, floor);
+    if (gave[0] !== h) this.strip.style.setProperty("--pin-media-h", gave[0] + "px");
     /* Whatever the picture could not give up is the row's own debt, and a debt the picture
        cannot pay is a page that cannot be shown whole. */
-    return Math.max(0, Math.round(over - Math.max(0, h - next)));
+    return gave[1];
   };
 
   /* How far the window has to reach past the container to touch both edges of the
@@ -428,7 +470,47 @@
       const hold = one ? (tall && c.querySelector(":scope > .media[data-art='tall']") ? Math.min(basis, tall) : basis) : 0;
       return Math.round(this.lead(c, s) - (one ? (avail - hold) / 2 : 0));
     });
-    return Math.max.apply(null, this.cards.map((c) => c.offsetHeight));
+    /* The card that sets the row's height is the card whose picture the shortfall is asked of
+       (trim()), so the two must agree on which card that is. Named here, at the end, because
+       this is the pass that knows the basis every card is now laid out on. The height the stage
+       is measured against stays the real box — a stretched card genuinely occupies it — while
+       the debtor is chosen by the picture alone. */
+    let high = 0;
+    let owed = 0;
+    this.tall = this.cards[0];
+    /* Each card is then stood back by its own turn. The tokens are read from a card the rule leans,
+       because that is the element both the desk's twenty degrees and the phone's eight are declared
+       on (css/style.css:3272, :3486) — a band-level read would see the root's defaults and never the
+       override. Reads and writes are kept apart the way every other pass in this file keeps them:
+       thirty cards written one after another, each followed by a measurement, is thirty times the
+       page being rebuilt to answer the question. */
+    /* The scale being compared against has to be the stylesheet's own, so this driver's last answer
+       is taken off the card before the tokens are read: pinband is the only inline writer of
+       --turn-fit, and a second pass that read its own 0.976 back as `chose` finds 0.976 < 0.976
+       false, strips the property, and hands the clip its corner again — measured at 390px on
+       index.html, where #portfolio came out of a re-layout at fit=1 and lost 4px top and bottom
+       while #customer-experience, which had had one pass fewer, stood clean. */
+    const probe = this.cards[0];
+    if (probe) probe.style.removeProperty("--turn-fit");
+    const first = probe ? getComputedStyle(probe) : null;
+    const deg = first ? Math.abs(parseFloat(first.getPropertyValue("--turn-deg"))) || 0 : 0;
+    const persp = first ? parseFloat(first.getPropertyValue("--turn-persp")) || 0 : 0;
+    const chose = first ? parseFloat(first.getPropertyValue("--turn-fit")) || 1 : 1;
+    const leans = [];
+    this.cards.forEach((c) => {
+      if (c.offsetHeight > high) high = c.offsetHeight;
+      const h = give(c);
+      if (h > owed) { owed = h; this.tall = c; }
+      leans.push(standBack(c.offsetWidth, deg, persp));
+    });
+    this.cards.forEach((c, i) => {
+      /* Only ever tighter than the stylesheet's own number: a desk shelf leans twenty degrees and is
+         already stood back to 0.89, tighter than its own 0.893 needs, and must leave this pass exactly
+         as it entered it. */
+      if (leans[i] < chose) c.style.setProperty("--turn-fit", leans[i]);
+      else c.style.removeProperty("--turn-fit");
+    });
+    return high;
   };
 
   /* How far the card that leads a page sits inside the track, counted from the edge the
@@ -457,12 +539,25 @@
   Band.prototype.stack = function () {
     this.at = [];
     let h = 0;
+    this.tall = this.cards[0];
     for (let i = 0; i < this.groups.length; i++) {
       const row = this.groups[i];
       const top = row[0].offsetTop;
-      const bottom = Math.max.apply(null, row.map((c) => c.offsetTop + c.offsetHeight));
+      let bottom = 0;
+      let holder = row[0];
+      let owed = 0;
+      /* The row is measured to the lowest card that reaches it, but the card held back for trim()
+         is the one carrying the most picture — same rule the sideways axis follows, for the same
+         reason: a wrapped row stretches every card in it to one box, so the box cannot say which
+         card to bill. */
+      row.forEach((c) => {
+        const end = c.offsetTop + c.offsetHeight;
+        if (end > bottom) bottom = end;
+        const g = give(c);
+        if (g > owed) { owed = g; holder = c; }
+      });
       this.at.push(top);
-      h = Math.max(h, bottom - top);
+      if (bottom - top > h) { h = bottom - top; this.tall = holder; }
     }
     return h;
   };
@@ -471,7 +566,10 @@
      too: a shelf left panned two screens to the left would follow the grid onto a phone,
      where it has no window to travel inside. */
   Band.prototype.uncard = function () {
-    [].slice.call(this.strip.children).forEach((c) => { c.style.flexBasis = ""; });
+    [].slice.call(this.strip.children).forEach((c) => {
+      c.style.flexBasis = "";
+      c.style.removeProperty("--turn-fit");
+    });
     this.strip.style.width = "";
     this.strip.style.translate = "";
     this.strip.style.transition = "";
@@ -490,6 +588,7 @@
     this.uncard();
     this.win.style.height = "";
     this.strip.style.removeProperty("--pin-media-h");
+    this.tall = null;
     if (wasRun && inside) scrollTo({top: anchor, behavior: "auto"});
   };
 
@@ -575,6 +674,9 @@
     const wasMedia = this.strip.style.getPropertyValue("--pin-media-h");
     const anchor = this.top(), inside = scrollY >= anchor - 2 && scrollY <= anchor + wasRun + 2;
     this.cards = [].slice.call(this.strip.children).filter((c) => c.nodeType === 1 && !c.hidden);
+    /* A filter or a hidden item can take the row-setter off the shelf between passes, so the
+       card held from the last one is worth nothing to this measurement. */
+    this.tall = null;
     const n = Math.ceil(this.cards.length / this.page);
     /* The one number that says whether this band is still being asked the same question:
        the room a stage has is a product of the window, the card set, the page size and,
