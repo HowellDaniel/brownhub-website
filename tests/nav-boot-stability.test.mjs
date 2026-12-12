@@ -52,6 +52,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(path.join(root, "css/style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
 const theme = readFileSync(path.join(root, "js/theme.js"), "utf8");
 
+const docs = [];
+(() => {
+  const walk = (dir) => {
+    for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      if (e.isDirectory()) { if (dir !== "node_modules" && !e.name.startsWith(".")) walk(path.join(dir, e.name)); }
+      else if (e.name.endsWith(".html")) docs.push(path.join(dir, e.name));
+    }
+  };
+  walk(".");
+})();
+
 const has = (re, why) => assert.ok(re.test(css), why);
 
 /* The two rows as the sheet actually declares them, plus the rule token that joins them. */
@@ -113,15 +124,25 @@ test("js-nav is recorded before the first frame, not by the deferred nav.js", ()
     "it lands after the frame-buster, so a page refused out of an iframe never advertises a nav it will not show");
 });
 
-test("the pre-paint class only exists where the sheet expects it", () => {
-  const docs = [];
-  const walk = (dir) => {
-    for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
-      if (e.isDirectory()) { if (dir !== "node_modules" && !e.name.startsWith(".")) walk(path.join(dir, e.name)); }
-      else if (e.name.endsWith(".html")) docs.push(path.join(dir, e.name));
+test("the Luggage item is in the markup, so nav.js never has to append it", () => {
+  /* js/nav.js:155 writes the last nav item on every page that omits it, and the row is
+     right-anchored, so a 56px li arriving at t=405 slides the whole bar. Home has carried
+     the link in HTML since then, and nav.js skips the insert when it finds one — so the
+     markup is the fix, and it also means a crawler sees the Luggage page from 54 documents
+     instead of 3. The href must use the same prefix the page's own Contact link uses. */
+  const offenders = [];
+  for (const f of docs.filter((x) => /src="[^"]*js\/nav\.js/.test(readFileSync(x, "utf8")))) {
+    const h = readFileSync(f, "utf8");
+    const menu = h.slice(h.indexOf('id="nav-menu"'));
+    const contact = (menu.match(/href="([^"]*)contact\.html"/) || [])[1] ?? "";
+    if (!new RegExp(`<li><a href="${contact.replace(/\//g, "\\$&")}haul\\.html" class="nav__link">Luggage</a></li>`).test(menu)) {
+      offenders.push(f);
     }
-  };
-  walk(".");
+  }
+  assert.deepEqual(offenders, [], "every document whose nav js/nav.js wires must declare Luggage in the row");
+});
+
+test("the pre-paint class only exists where the sheet expects it", () => {
   const navDocs = docs.filter((f) => /src="[^"]*js\/nav\.js/.test(readFileSync(f, "utf8")));
   assert.ok(navDocs.length >= 50, `the nav is written into every page — found ${navDocs.length} documents loading js/nav.js`);
   const missing = navDocs.filter((f) => {
