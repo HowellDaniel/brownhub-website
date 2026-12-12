@@ -537,7 +537,18 @@ body::before{content:"";position:fixed;inset:-18% -12%;z-index:-1;pointer-events
    section rail, chip pills, accordion footer. Gated on
    html.js-scroll so a script-free page looks exactly as before.
    ============================================================ */
-:root{--nav-h:72px;--ease-out:cubic-bezier(.22,.61,.36,1)}
+:root{--nav-h:125px;--ease-out:cubic-bezier(.22,.61,.36,1)}
+/* The header's real height at the first styled frame, per row breakpoint: the utility bar's
+   min-height, its 1px bottom rule, and the main row's height (45+80 desk, 45+72 at ≤900,
+   53+72 at ≤840 where the bar's links take two lines, 53+64 at ≤640). js/scroll.js still
+   measures the header and overwrites this — that is what the collapse on scroll needs — but
+   a measurement taken after the first frame cannot be the frame's answer. Boot on the old
+   72px made every desk visit climb the hero 26px mid-load (tests/nav-boot-stability.test.mjs
+   owns the arithmetic; tools/nav659.mjs measures it). Narrower rungs stay last in this order
+   because all four are :root rules and the cascade has no other way to choose. */
+@media (max-width:900px){:root{--nav-h:117px}}
+@media (max-width:840px){:root{--nav-h:125px}}
+@media (max-width:640px){:root{--nav-h:117px}}
 
 /* --- page setup: taller bands, anchored scroll targets --- */
 main > section{scroll-margin-top:calc(var(--nav-h) + 1.25rem)}
@@ -1143,7 +1154,7 @@ html.js-nav .nav__caret{display:grid}
 /* the drawer, the condensed row and the story rail all key off the real header height */
 @media (max-width:900px){.mega{display:none}.nav{height:72px}html.js-nav .nav__caret{display:none}}
 @media (max-width:640px){
-  .nav__menu{inset:var(--nav-h,116px) 0 auto 0}
+  .nav__menu{inset:var(--nav-h) 0 auto 0}
   .nav{height:64px}
   .nav__actions{margin-left:var(--t-2)}
   .topnav__inner{gap:var(--t-2);padding-left:var(--t-2);padding-right:var(--t-2)}
@@ -1163,7 +1174,7 @@ html.js-nav .nav__caret{display:grid}
    statement from the actions.
    ========================================================================== */
 .story__grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:var(--t-8) var(--t-6);align-items:start}
-.story__aside{position:sticky;top:calc(var(--nav-h,80px) + var(--t-4));display:grid;justify-items:start;gap:var(--t-3)}
+.story__aside{position:sticky;top:calc(var(--nav-h) + var(--t-4));display:grid;justify-items:start;gap:var(--t-3)}
 .story__aside .section__head{margin-bottom:0}
 .story__aside .card__link{margin-top:0}
 .story__list{gap:var(--t-3)}
@@ -1174,7 +1185,7 @@ html.js-nav .nav__caret{display:grid}
 
 .faq__grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--t-8) var(--t-6);align-items:start}
 .faq-band__main .section__head{margin-bottom:var(--t-4)}
-.rail-card{position:sticky;top:calc(var(--nav-h,80px) + var(--t-4))}
+.rail-card{position:sticky;top:calc(var(--nav-h) + var(--t-4))}
 .rail-card .card{display:grid;justify-items:start;gap:var(--t-2);padding:var(--t-5)}
 .rail-card h3{font-size:var(--t-h3);margin:0}
 .rail-card p{font-size:var(--t-small);line-height:1.55;color:var(--text-muted)}
@@ -1211,7 +1222,7 @@ html.js-scroll .cta__inner{text-align:left}
 .contact-form{padding:var(--t-5);background:var(--surface);border:var(--t-bw) solid var(--border);border-radius:var(--t-r-lg);box-shadow:none}
 @media (min-width:901px){
   .contact-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);align-items:start;gap:var(--t-7)}
-  .contact-info{position:sticky;top:calc(var(--nav-h,80px) + var(--t-4))}
+  .contact-info{position:sticky;top:calc(var(--nav-h) + var(--t-4))}
 }
 .contact-info{display:grid;gap:var(--t-2)}
 .contact-info__card{margin:0;padding:var(--t-4)}
@@ -1223,7 +1234,7 @@ html.js-scroll .cta__inner{text-align:left}
 /* ---- legal: contents rail beside the policy copy ---- */
 @media (min-width:901px){
   .legal-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--t-7);align-items:start}
-  .legal__nav{position:sticky;top:calc(var(--nav-h,80px) + var(--t-4))}
+  .legal__nav{position:sticky;top:calc(var(--nav-h) + var(--t-4))}
 }
 .legal__nav h2{font-size:var(--t-small);font-weight:600;color:var(--text-muted);margin-bottom:var(--t-2)}
 .legal__nav ul{display:grid;gap:2px}
@@ -1239,7 +1250,7 @@ html.js-scroll .cta__inner{text-align:left}
 /* ---- sign-in: twilio's flat 480px card, no glass, one rule ---- */
 .modal--acct .modal__card,.modal--acct.is-drop .modal__card{border-radius:var(--t-r-lg);box-shadow:var(--t-shadow-strong);border:var(--t-bw) solid var(--border)}
 .modal--acct .modal__body{padding:var(--t-6) var(--t-5) var(--t-5)}
-.legal h2{scroll-margin-top:calc(var(--nav-h,124px) + var(--t-3))}
+.legal h2{scroll-margin-top:calc(var(--nav-h) + var(--t-3))}
 
 /* ==========================================================================
    TWILIO TYPEFACE — twilio sets the whole site in Hoefler "Whitney SSm"
@@ -2221,7 +2232,7 @@ html[dir="rtl"] .eng-deliver{border-left:0;border-right:var(--t-bw2) solid var(-
 nav.nav{gap:clamp(1rem,2.2vw,1.75rem)}
 /* js/scroll.js keeps --nav-h at the header's real height, which is where the drawer
    has to hang from. The fixed 72px left the panel across the bar from 641px up. */
-.nav__menu{inset:var(--nav-h,124px) 0 auto 0}
+.nav__menu{inset:var(--nav-h) 0 auto 0}
 /* The drawer is now the only navigation below the gate, so the hover panel that
    answers the same question on the desktop steps out of its way. */
 @media (max-width:1180px){.mega{display:none}html.js-nav .nav__caret{display:none}}
@@ -5775,7 +5786,7 @@ html[data-theme="light"][data-lights="on"] body::after{content:"";position:fixed
    itself is `display:none` rather than removed, because a file input only has
    to be in the document for `.click()` to hand the visitor the OS dialog.
    ========================================================================== */
-:root{--chat-h:720px;--chat-min:500px;--chat-clear:calc(94px + var(--nav-h, 72px) + 12px);
+:root{--chat-h:720px;--chat-min:500px;--chat-clear:calc(94px + var(--nav-h) + 12px);
   --chat-queue:calc(var(--cookie-h,0px) + var(--rail-lane,0px))}
 
 /* ONE figure for the bottom queue, read by the panel's anchor AND its height.
@@ -5884,7 +5895,7 @@ html[data-theme="light"][data-lights="on"] body::after{content:"";position:fixed
      the figure for an engine without :has(); where :has() works the open-panel
      rule at the end of this block narrows it to the notice alone, because the
      card stands down for as long as the visitor is chatting. */
-  :root{--chat-h:660px;--chat-min:400px;--chat-clear:calc(84px + var(--nav-h, 72px) + .5rem);
+  :root{--chat-h:660px;--chat-min:400px;--chat-clear:calc(84px + var(--nav-h) + .5rem);
     --chat-queue:max(var(--cookie-h,0px), var(--lead-h,0px))}
   .chat-widget__panel{bottom:calc(5.25rem + var(--chat-queue) + env(safe-area-inset-bottom))}
   /* The mic keeps its 46px tap target from the earlier pass; these two hold at
@@ -6124,7 +6135,7 @@ html[data-theme="light"] #product-modal .modal__clip{background:var(--bg-alt)}
    the visitor swipes to the rest, which the faded inline end says out loud.
    ========================================================================== */
 @media (max-width:640px){
-  :root{--chat-top:calc(var(--nav-h, 72px) + .5rem);
+  :root{--chat-top:calc(var(--nav-h) + .5rem);
     --chat-edge:max(5.25rem + env(safe-area-inset-bottom, 0px), calc(var(--queue-h, 0px) + 1px))}
   .chat-widget__panel{
     bottom:var(--chat-edge);

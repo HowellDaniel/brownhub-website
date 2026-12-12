@@ -21,6 +21,16 @@
   const root = document.documentElement;
   const media = window.matchMedia("(prefers-color-scheme: light)");
 
+  /* Scripting runs. That is the whole statement, and this is the only file on the page
+     able to make it before the first frame is painted — nav.js is deferred, so by the time
+     it adds this class the bar has already been laid out without it. The nav's Blog/Contact
+     pair sits inline until `js-nav` exists, because with scripting off those two links have
+     to stay reachable in the row (css/style.css:5076); the class takes the pair out of flow,
+     which narrows the bar by 88px and slides four links sideways in front of the visitor.
+     Declaring the fact here costs one line and the shift disappears; nav.js still adds it
+     too, so a document that ever loses this file keeps its drawer. */
+  root.classList.add("js-nav");
+
   /* What is stored is a mode, not a colour: "system" leaves the decision with the
      device, and the page keeps following it while the OS theme changes. Nothing is
      written on a load, so a visitor who never opens the menu stays on System for
