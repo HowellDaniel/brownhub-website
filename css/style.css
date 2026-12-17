@@ -124,7 +124,6 @@ body{-webkit-tap-highlight-color:rgba(var(--accent-rgb),.18)}
   .hero{padding:2.5rem 0 2.25rem}
   .section,.cta{padding:2.75rem 0}
   .modal__img{max-height:34vh}
-  .nav__menu{max-height:calc(100vh - 4.5rem);max-height:calc(100dvh - 4.5rem);overflow-y:auto}
 }
 
 /* Robot assistant button: dangling float, spinning ring, hover glow */
@@ -5109,6 +5108,13 @@ html.js-nav .nav__item--drop:focus-within .nav__caret svg{rotate:180deg}
     border-inline-start:var(--t-bw) solid var(--border)}
   .nav__menu .nav__drop .nav__link{padding:.45rem 0;font-size:1rem;border-radius:0}
   .nav__menu .nav__drop .nav__link:hover{background:none}
+  /* The drawer is pinned under the header and grows downward, so on a short screen its last
+     rows fall past the fold of a panel that cannot scroll. The cap reserves --nav-h because that
+     is the offset the drawer is inset at, and the taller of the two fixed bottom layers because
+     they paint over the drawer's tail (cookie notice 9990, header 100). */
+  .nav__menu{max-height:calc(100vh - var(--nav-h) - max(var(--cookie-h,0px), var(--lead-h,0px)));
+    max-height:calc(100dvh - var(--nav-h) - max(var(--cookie-h,0px), var(--lead-h,0px)));
+    overflow-y:auto;overscroll-behavior:contain}
 }
 @media (prefers-reduced-motion:reduce){html.js-nav .nav__drop{transition:none}}
 
