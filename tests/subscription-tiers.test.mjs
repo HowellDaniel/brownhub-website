@@ -161,6 +161,36 @@ test("moving the term rewrites the card's WhatsApp request", () => {
     "the initial sync() runs before the WhatsApp link exists, so orderHref is handed an undefined anchor");
 });
 
+test("the assistant's brief quotes the ladder the page actually sells", () => {
+  // The Edge Function brief is a hand-kept copy of the rate card, and it is not part of the
+  // site build, so it is the one money surface a reprice can silently leave behind. The
+  // figures are read from js/store.js here rather than retyped, so the brief and the pay
+  // button are pinned to the same source.
+  const raw = read("supabase/functions/brownhub-assistant/index.ts");
+  const brief = (raw.match(/const BRIEF = `([\s\S]*?)`;/) || [])[1];
+  assert.ok(brief, "no BRIEF literal in the deployed bundle");
+  const flat = brief.replace(/\s+/g, " ");
+  const cedis = (n) => "GH₵" + n.toLocaleString("en-US");
+
+  assert.ok(!/Sponsored Slot|Feature your business/i.test(brief),
+    "the brief still offers the one-off slot product the band no longer sells");
+  for (const t of got) {
+    assert.ok(flat.includes(`${t.tier} ${cedis(t.price)} a month`),
+      `the brief does not quote ${t.tier} at ${cedis(t.price)} a month, so the chat contradicts the card`);
+    assert.ok(flat.includes(t.place.toLowerCase()), `the brief does not place ${t.tier} at "${t.place}"`);
+  }
+  const packages = [...store.matchAll(/\{ id: "[a-z]+", name: "([^"]+)", price: (\d+) \}/g)]
+    .map((m) => ({ name: m[1], price: Number(m[2]) }));
+  assert.equal(packages.length, 4, "the design packages are no longer four, so this gate needs re-reading");
+  for (const p of packages) assert.ok(flat.includes(`${p.name}: ${cedis(p.price)}`),
+    `the brief is missing "${p.name}" at ${cedis(p.price)}`);
+
+  assert.match(flat, /1, 3, 6 or 12 months/, "the brief must name the terms the pills offer");
+  assert.match(flat, /billed once, up front/, "the brief must say a term is paid up front");
+  assert.ok(!/auto[- ]?renew|automatically re|recurring/i.test(brief),
+    "the brief promises a renewal rail the studio does not have");
+});
+
 test("the ladder keeps the pocket column the catalog grid rules depend on", () => {
   const host = html.match(/<div class="([^"]*)"[^>]*data-store="tiers"/);
   assert.ok(host, "the tiers host lost its class list");
