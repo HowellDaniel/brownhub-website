@@ -43,28 +43,46 @@
     { id: "packaging", name: "Packaging Design", price: 800 }
   ];
 
-  // ===== 3. Sponsored slots ===================================================
-  // Selling placement on this site to other businesses. Same pay button, and the
-  // term shown under the price.
-  // What a buyer actually receives is rendered by renderFeatured() below from
-  // data/featured.json — a slot with no entry there shows nothing at all, so the
-  // band never appears as a hole and nothing is invented about a business that has
-  // not paid. Fill the JSON in when an order lands: name, blurb, url, an optional
-  // image inside this site (the page's own content policy only allows images from
-  // here), and the day the placement ends.
-  // The ladder follows the position, on the owner's word (2026-10-18): GH₵500 for a
-  // month on the home page, 350 at the top of the catalog, 250 in the middle of it.
-  // Each step is about a 1.4x rank premium, which is what Ghanaian media publish for
-  // the gap between a top slot and a lower one — Jobberman's rate card sells a homepage
-  // top banner at GHS 6,000 a month against a bottom one at 4,800, and search-page top
-  // at 7,200 against mid-results at 5,400.
-  // The tag is the short position name the buyer types
-  // into the bank's narration field, so a transfer that arrives with no message is
-  // still recognisable as the top of the catalog rather than the home banner.
-  var SLOTS = [
-    { id: "catalog-top", name: "Top of the catalog", price: 350, term: "30 days", tag: "TOP" },
-    { id: "catalog-mid", name: "Middle of the catalog", price: 250, term: "30 days", tag: "MID" },
-    { id: "home-banner", name: "Home page banner", price: 500, term: "30 days", tag: "HOME" }
+  // ===== 3. Listing subscriptions ===============================================
+  // Selling a business a place on this site, as a term rather than a single month.
+  // The id stays the placement key: the bank reference is built from it, the Paystack
+  // metadata carries it, and `tag` is what the owner types into the bank's narration
+  // field, so a transfer that arrives with no message is still recognisable as the top
+  // of the catalog rather than the home banner. Renaming those would break how money
+  // that has already landed gets identified.
+  // What a subscriber actually receives is rendered by renderFeatured() below from
+  // data/featured.json — a tier with no entry there shows nothing at all, so the band
+  // never appears as a hole and nothing is invented about a business that has not paid.
+  // The ladder follows the position, on the owner's word (2026-10-18, kept when the
+  // slots became tiers on 2026-12-20): GH₵500 a month for the home page, 350 at the top
+  // of the catalog, 250 in the middle of it. Each step is about a 1.4x rank premium,
+  // which is what Ghanaian media publish for the gap between a top slot and a lower one
+  // — Jobberman's rate card sells a homepage top banner at GHS 6,000 a month against a
+  // bottom one at 4,800, and search-page top at 7,200 against mid-results at 5,400.
+  // A term is billed at the monthly figure times the months, and nothing else: the owner
+  // has not set a discounted rate, so inventing one here would charge it for real.
+  var TERMS = [1, 3, 6, 12];
+  var TIERS = [
+    { id: "catalog-mid", tier: "Standard", price: 250, tag: "MID", place: "Middle of the catalog",
+      slots: ["catalog-mid"],
+      perks: ["Your name, a short blurb, a link and an optional picture",
+        "Marked Sponsored, with a nofollow link",
+        "Live for the whole term you choose"] },
+    { id: "catalog-top", tier: "Priority", price: 350, tag: "TOP", place: "Top of the catalog",
+      slots: ["catalog-top"],
+      perks: ["Your name, a short blurb, a link and an optional picture",
+        "Marked Sponsored, with a nofollow link",
+        "Live for the whole term you choose",
+        "Artwork supplied in print and web formats"] },
+    { id: "home-banner", tier: "Premium", price: 500, tag: "HOME", place: "Home page banner",
+      slots: ["home-banner", "catalog-top"],
+      perks: ["Your name, a short blurb, a link and an optional picture",
+        "Marked Sponsored, with a nofollow link",
+        "Live for the whole term you choose",
+        "Artwork supplied in print and web formats",
+        "Plus the tile at the top of the catalog",
+        "One social media post for your business each month",
+        "A flyer refresh each quarter"] }
   ];
   var FEATURED_EP = "data/featured.json";
 
@@ -285,7 +303,7 @@
   var waLinks = [];
 
   function orderHref(a, item) {
-    a.href = WA + "?text=" + encodeURIComponent(T("I'd like to order:") + " " + T(item.name));
+    a.href = WA + "?text=" + encodeURIComponent(T("I'd like to order:") + " " + labelOf(item));
   }
 
   function copyText(s) {
@@ -414,7 +432,7 @@
       w.rel = "noopener";
       function hrefFor() {
         w.href = WA + "?text=" + encodeURIComponent(
-          T("I have sent a bank transfer.") + ": " + T(item.name) + " " + money(item.price) +
+          T("I have sent a bank transfer.") + ": " + labelOf(item) + " " + money(item.price) +
           " " + T("Reference") + " " + code
         );
       }
@@ -447,10 +465,112 @@
       var w = el("a", "btn btn--ghost btn--sm", "Order this on WhatsApp");
       w.target = "_blank";
       w.rel = "noopener";
-      w.href = WA + "?text=" + encodeURIComponent(T("I'd like to order:") + " " + T(item.name));
+      w.href = WA + "?text=" + encodeURIComponent(T("I'd like to order:") + " " + labelOf(item));
       acts.appendChild(w);
       box.appendChild(acts);
     });
+  }
+
+  // "1 month" and "3 months" are separate dictionary keys rather than one
+  // compound string, because a language with more than one plural form cannot be
+  // built by string concatenation.
+  function termLabel(m) {
+    return m === 1 ? "1 month" : m + " months";
+  }
+
+  // The thing a tier actually charges. `name` is what the studio reads back in its
+  // own records and Paystack metadata, so it stays English; `label()` is what a
+  // visitor is shown or sent to WhatsApp, and that goes through the dictionary.
+  function tierItem(t, m) {
+    return {
+      id: t.id, tag: t.tag, tier: t.tier, months: m, slots: t.slots,
+      price: t.price * m,
+      name: t.tier + " \u00b7 " + termLabel(m),
+      label: function () { return T(t.tier) + " \u00b7 " + T(termLabel(m)); }
+    };
+  }
+
+  // Two parts, so a WhatsApp sentence never has a value glued inside it: the
+  // dictionary rewrites the words and the reference stays byte-exact.
+  function labelOf(item) {
+    return item.label ? item.label() : T(item.name);
+  }
+
+  function tierCard(t, priced) {
+    var c = el("div", "card card--pay tier");
+    c.appendChild(el("p", "tier__badge", t.tier));
+    c.appendChild(el("p", "tier__place", t.place));
+    var monthly = el("p", "pay-price");
+    monthly.appendChild(noI18n(el("strong", null, money(t.price))));
+    monthly.appendChild(el("span", "tier__per", "per month"));
+    c.appendChild(monthly);
+
+    // Kept in a variable rather than a data attribute: the total is what gets
+    // charged, so the number the buyer read and the number Paystack asks for have
+    // to come from the same place.
+    var state = { months: TERMS[0] };
+    var total = el("p", "tier__total");
+    c.appendChild(total);
+
+    var group = el("div", "tier__terms");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", T("Billing term"));
+    var buttons = TERMS.map(function (m) {
+      var b = el("button", "tier__term", termLabel(m));
+      b.type = "button";
+      b.addEventListener("click", function () {
+        state.months = m;
+        sync();
+      });
+      group.appendChild(b);
+      return b;
+    });
+    c.appendChild(group);
+
+    var perks = el("ul", "tier__perks");
+    t.perks.forEach(function (p) { perks.appendChild(el("li", null, p)); });
+    c.appendChild(perks);
+
+    function sync() {
+      for (var i = 0; i < TERMS.length; i++) {
+        buttons[i].className = "tier__term" + (TERMS[i] === state.months ? " is-on" : "");
+        buttons[i].setAttribute("aria-pressed", TERMS[i] === state.months ? "true" : "false");
+      }
+      // A single month is what the price line already says, so the total line only
+      // earns its place when it adds something.
+      total.hidden = state.months === 1;
+      total.textContent = "";
+      if (!total.hidden) {
+        total.appendChild(noI18n(el("strong", null, money(t.price * state.months))));
+        // The bullet comes from CSS, so the span holds exactly "6 months" — a text node
+        // of "· 6 months" matches no key and would sit untranslated in an Arabic page.
+        total.appendChild(el("span", null, termLabel(state.months)));
+      }
+      // The order sentence names the term, so a thumb that moves the term has to move
+      // it too: picking 12 months must not send the studio a one-month request.
+      orderHref(w, pricedItem());
+    }
+
+    var pricedItem = function () { return tierItem(t, state.months); };
+    var actions = el("div", "pay-actions");
+    if (priced) {
+      var x = el("button", "btn btn--primary pay-xfer-open", "Transfer to our account");
+      x.type = "button";
+      x.addEventListener("click", function () { openTransfer(pricedItem()); });
+      actions.appendChild(x);
+    }
+    var b = el("button", "btn " + (priced ? "btn--ghost btn--sm" : "btn--ghost"), priced ? "Pay now" : "Ask for a price");
+    b.type = "button";
+    b.addEventListener("click", function () { buy(pricedItem()); });
+    actions.appendChild(b);
+    var w = el("a", "btn btn--ghost btn--sm", "Order this on WhatsApp");
+    w.target = "_blank";
+    w.rel = "noopener";
+    waLinks.push({ a: w, get: pricedItem });
+    actions.appendChild(w);
+    c.appendChild(actions);
+    sync();
+    return c;
   }
 
   function card(item, priced) {
@@ -494,7 +614,12 @@
   function renderInto(host, items) {
     if (!host) return;
     host.textContent = "";
-    items.forEach(function (i) { host.appendChild(card(i, i.price > 0 && !!PK_LIVE)); });
+    items.forEach(function (i) {
+      var priced = i.price > 0 && !!PK_LIVE;
+      // A tier carries its own term control and perk list; a plain package card is
+      // untouched, so the services page pays the price of this change in nothing.
+      host.appendChild(i.tier ? tierCard(i, priced) : card(i, priced));
+    });
     if (emailRow && items.some(function (i) { return i.price > 0 && PK_LIVE; })) emailRow.hidden = false;
   }
 
@@ -652,11 +777,11 @@
     // The card-details promise is only worth making when a key exists *and*
     // something carries a price; the line ships hidden so it never flashes on
     // ahead of this script.
-    var payable = !!PK_LIVE && PACKAGES.concat(SLOTS).some(function (i) { return i.price > 0; });
+    var payable = !!PK_LIVE && PACKAGES.concat(TIERS).some(function (i) { return i.price > 0; });
     var secure = mount("secure");
     if (secure) secure.hidden = !payable;
     renderInto(mount("packages"), PACKAGES);
-    renderInto(mount("slots"), SLOTS);
+    renderInto(mount("tiers"), TIERS);
     renderTools();
     renderFeatured();
     renderAds();
@@ -666,7 +791,10 @@
       if (known && inp && !inp.value) inp.value = known;
     }
     document.addEventListener("i18n-applied", function () {
-      waLinks.forEach(function (l) { if (l.extra) l.extra(); else orderHref(l.a, l.item); });
+      waLinks.forEach(function (l) {
+        if (l.extra) l.extra();
+        else orderHref(l.a, l.get ? l.get() : l.item);
+      });
     });
     // Consent can arrive after this file has run: the notice is answered by a click,
     // and an ad is worth requesting once it has been allowed.
@@ -679,14 +807,14 @@
   window.BHStore = {
     packages: PACKAGES,
     channels: function () { return CHANNELS.slice(); },
-    slots: SLOTS,
+    tiers: TIERS,
     pay: buy,
     transfer: openTransfer,
     configured: function () { return !!PK_LIVE; },
     // The chat assistant quotes prices, and a second copy of the rate card would
     // drift from what the pay button charges, so it reads them from here.
     offers: function () {
-      return PACKAGES.concat(SLOTS).filter(function (i) { return i.price > 0; });
+      return PACKAGES.concat(TIERS).filter(function (i) { return i.price > 0; });
     }
   };
 })();

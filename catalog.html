@@ -44,7 +44,7 @@
   <meta name="apple-mobile-web-app-title" content="BrownHub Studio">
   <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" imagesrcset="images/home/design-composition.avif 960w, images/home/hi/design-composition.avif 1600w" imagesizes="(max-width:719px) 50vw, 100vw">
-  <link rel="stylesheet" href="css/style.min.css?v=208">
+  <link rel="stylesheet" href="css/style.min.css?v=209">
   <script src="js/theme.js?v=4"></script><script src="js/lights.js?v=6"></script><script src="js/player.js?v=1" defer></script><script src="js/voice.js?v=1" defer></script>
   <!-- BEGIN tools/videoseo.py: the print clips, written for a crawler -->
   <script type="application/ld+json">
@@ -1065,15 +1065,20 @@
     <section class="section" data-hold data-plate="mid"><div class="hold-plate" aria-hidden="true" style="--plate-pos:50% 50%"><picture><source type="image/avif" srcset="images/home/computing-grid.avif 960w, images/home/hi/computing-grid.avif 1600w" sizes="(max-width:719px) 50vw, 100vw"><img src="images/home/computing-grid.jpg" srcset="images/home/computing-grid.jpg 960w, images/home/hi/computing-grid.jpg 1600w" sizes="(max-width:719px) 50vw, 100vw" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture></div>
       <div class="container">
         <div class="section__head">
-          <h2>Feature your business here</h2>
-          <p>Businesses that advertise with us can take a place in this catalog for a set period.</p>
+          <h2>Subscription packages</h2>
+          <p>Standard to Premium — pick a term and your business holds its place on this site.</p>
         </div>
         <div class="pay-email" data-store="email" hidden>
           <label>Email for your receipt
             <input type="email" name="receipt-email" autocomplete="email" inputmode="email" placeholder="you@example.com">
           </label>
         </div>
-        <div class="cards cards--3" data-store="slots"></div>
+        <!-- the three tiers come from js/store.js, which is also where the pay buttons read
+             their amounts from; the band's cards ship empty so nothing is invented here -->
+        <div class="cards cards--3" data-store="tiers"></div>
+        <!-- There is no billing portal and Paystack takes one charge per order, so the band
+             says what actually happens at the end of a term instead of implying a rail. -->
+        <p class="sub-note">Billed once for the term you choose, up front. We message you before it ends so you can renew.</p>
         <p class="pay-note" data-store="note" hidden></p>
       </div>
     </section>
@@ -1242,7 +1247,7 @@
   </div>
 
   <script src="js/catalog.js?v=23" defer></script>
-  <script src="js/assistant-shared.js?v=1" defer></script><script src="js/chat.js?v=48" defer></script><script src="js/accounts.js?v=21" defer></script><script src="js/store.js?v=30" defer></script>
+  <script src="js/assistant-shared.js?v=1" defer></script><script src="js/chat.js?v=48" defer></script><script src="js/accounts.js?v=21" defer></script><script src="js/store.js?v=31" defer></script>
   <script src="js/scroll.js?v=14" defer></script><script src="js/pinband.js?v=24" defer></script><script src="js/neon.js?v=2" defer></script>
   <script src="js/ambient.js?v=9" defer></script><script src="js/nav.js?v=14" defer></script><script src="js/search.js?v=27" defer></script><script src="js/pixel.js?v=1" defer></script><script src="js/cookies.js?v=10" defer></script><script src="js/leads.js?v=4" defer></script><script src="js/social.js?v=1" defer></script>
 

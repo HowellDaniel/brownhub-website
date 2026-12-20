@@ -511,6 +511,23 @@ body::before{content:"";position:fixed;inset:-18% -12%;z-index:-1;pointer-events
 .card--pay>.pay-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .pay-actions .btn{margin:0}
 .pay-secure{margin-top:1.1rem;font-size:.8rem;color:var(--text-muted)}
+/* Subscription tiers. The card body comes from .card--pay, so only the ladder's own
+   pieces are declared here — badge, place line, the term control and the perk list. */
+.tier__badge{align-self:flex-start;padding:.24rem .62rem;border:1px solid var(--border);border-radius:999px;background:var(--glass-chip);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.tier__place{font-size:.86rem;font-weight:600;color:var(--accent-2)}
+.tier__per{margin-left:.35rem;font-size:.78rem;color:var(--text-muted)}
+.tier__total{display:flex;align-items:baseline;gap:.4rem;min-height:1.3rem;margin-top:.1rem;font-size:.85rem;color:var(--text-muted)}
+.tier__total[hidden]{display:none}
+.tier__total strong{font-size:1.02rem;font-weight:750;color:var(--text)}
+.tier__total span::before{content:"\00b7 "}
+.tier__terms{display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0 .1rem}
+.tier__term{min-height:2.4rem;padding:.4rem .72rem;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-muted);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;transition:border-color .18s,color .18s,background-color .18s}
+.tier__term:hover{border-color:var(--accent-2);color:var(--text)}
+.tier__term.is-on{border-color:var(--accent);background:var(--glass-chip);color:var(--text)}
+.tier__perks{display:flex;flex-direction:column;gap:.42rem;margin:.7rem 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--text-muted)}
+.tier__perks li{display:flex;gap:.5rem;align-items:flex-start}
+.tier__perks li::before{flex:0 0 auto;width:.6rem;height:.6rem;margin-top:.34rem;border-radius:50%;background:var(--accent-2);content:""}
+.sub-note{max-width:44rem;margin-top:1.15rem;font-size:.85rem;color:var(--text-muted)}
 .pay-note{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1.6rem;padding:.9rem 1.1rem;background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius)}
 .pay-note__msg{flex:1 1 16rem;font-size:.92rem}
 .pay-ref-label{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
@@ -521,7 +538,7 @@ body::before{content:"";position:fixed;inset:-18% -12%;z-index:-1;pointer-events
 .tool:hover{border-color:var(--accent);transform:translateY(-2px)}
 .tool small{font-weight:400;font-size:.85rem;color:var(--text-muted)}
 .store-ads{display:block;margin:2.5rem auto 0;max-width:var(--max-w)}
-@media (max-width:640px){.pay-email input{width:100%}.card--pay .btn{width:100%}.card--pay>.pay-actions{flex-direction:column}}
+@media (max-width:640px){.pay-email input{width:100%}.card--pay .btn{width:100%}.card--pay>.pay-actions{flex-direction:column}.tier__term{min-height:44px;flex:1 1 40%}}
 
 /* Privacy policy page: a readable measure, not a full-width column of text. */
 .legal{max-width:46rem}
@@ -4039,6 +4056,9 @@ html.is-flying *,html.is-flying *::before,html.is-flying *::after{
   .card:active .card__icon,.card:active .icon-tile,.feature:active .icon-tile{
     background:var(--accent-fill);color:#fff;border-color:var(--accent-fill)}
   .filter__btn:active{color:var(--text);border-color:var(--accent);scale:.96}
+  /* The chosen billing term is told apart by border and fill, so a thumb has to earn
+     the same confirmation: no hover state is trusted to reach a finger. */
+  .tier__term:active{border-color:var(--accent);background:var(--glass-chip);color:var(--text)}
   .btn:active,.theme-toggle:active{scale:.97}
   .footer-social a:active,.social-rail__btn:active{
     color:#fff;border-color:var(--accent-fill);background:var(--accent-fill)}
