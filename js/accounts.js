@@ -295,7 +295,7 @@
   if (configured) build();
 
   function build() {
-    navLi = el("li");
+    navLi = el("li", "nav__util");
     trigger = el("button", "nav__link nav__link--acct", "My requests");
     trigger.id = "acct-open";
     trigger.type = "button";

@@ -3,16 +3,26 @@
   const menu = document.getElementById("nav-menu");
 
   if (toggle && menu) {
-    toggle.addEventListener("click", () => {
-      const open = menu.classList.toggle("open");
-      toggle.setAttribute("aria-expanded", String(open));
-    });
+    /* The island keys its sheet on the pill, not on the menu: html.is-island .nav__menu
+       is declared after every legacy .nav__menu.open rule and would otherwise keep the
+       links hidden. Both classes move together so nexus-lab, which has the nav without
+       the island wrapper, keeps the drawer it has. */
+    const island = document.querySelector(".nav__island");
+    const setSheet = (on) => {
+      menu.classList.toggle("open", on);
+      if (island) island.classList.toggle("is-open", on);
+      toggle.setAttribute("aria-expanded", String(on));
+    };
+    toggle.addEventListener("click", () => setSheet(!menu.classList.contains("open")));
     menu.addEventListener("click", (e) => {
-      if (e.target.matches(".nav__link")) {
-        menu.classList.remove("open");
-        toggle.setAttribute("aria-expanded", "false");
-      }
+      if (e.target.matches(".nav__link")) setSheet(false);
     });
+    if (island) {
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") setSheet(false); });
+      document.addEventListener("pointerdown", (e) => {
+        if (island.classList.contains("is-open") && !island.contains(e.target)) setSheet(false);
+      });
+    }
   }
 
   // iOS Safari only moves a node into :active on tap when a touch/click handler
@@ -126,7 +136,9 @@
 
   // Add the brand explicitly in the navigation so it remains visible even if
   // the image has transparent space or the stylesheet has logo constraints.
-  document.querySelectorAll(".site-header .nav__logo").forEach((brand) => {
+  // :not(.nx-mark) because nexus-lab's nav wears the Nexus mark and names itself in its
+  // own span; appending this brand to it read "Nexus Lab BrownHub Studio".
+  document.querySelectorAll(".site-header .nav__logo:not(.nx-mark)").forEach((brand) => {
     if (brand.querySelector(".brand-name")) return;
     const name = document.createElement("span");
     name.className = "brand-name";

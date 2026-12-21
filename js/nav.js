@@ -11,6 +11,20 @@
   var doc = document;
   var header = doc.querySelector(".site-header");
 
+  /* The Dynamic Island's trigger, taken from the reference: past 160px the rail clips
+     away to the mark and the controls. The class goes on the header, not the pill, so
+     the sheet can keep the pill's own :hover / :focus-within as the release — a pointer
+     resting anywhere else on the page never brings the links back. Width-only motion,
+     so --nav-h and everything hung under the header are untouched by it. */
+  if (header && doc.documentElement.classList.contains("is-island") &&
+      header.querySelector(".nav__island")) {
+    var islandClosed = function () {
+      header.classList.toggle("is-island-closed", window.scrollY > 160);
+    };
+    window.addEventListener("scroll", islandClosed, { passive: true });
+    islandClosed();
+  }
+
   /* Blog and Contact live under About now, written into every page rather than
      built here: a visitor with scripting off still sees all three links, because
      the panel is a plain list until this block gives it an open state. CSS holds

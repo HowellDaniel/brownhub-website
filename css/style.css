@@ -553,18 +553,20 @@ body::before{content:"";position:fixed;inset:-18% -12%;z-index:-1;pointer-events
    section rail, chip pills, accordion footer. Gated on
    html.js-scroll so a script-free page looks exactly as before.
    ============================================================ */
-:root{--nav-h:125px;--ease-out:cubic-bezier(.22,.61,.36,1)}
-/* The header's real height at the first styled frame, per row breakpoint: the utility bar's
-   min-height, its 1px bottom rule, and the main row's height (45+80 desk, 45+72 at ≤900,
-   53+72 at ≤840 where the bar's links take two lines, 53+64 at ≤640). js/scroll.js still
-   measures the header and overwrites this — that is what the collapse on scroll needs — but
-   a measurement taken after the first frame cannot be the frame's answer. Boot on the old
-   72px made every desk visit climb the hero 26px mid-load (tests/nav-boot-stability.test.mjs
-   owns the arithmetic; tools/nav659.mjs measures it). Narrower rungs stay last in this order
-   because all four are :root rules and the cascade has no other way to choose. */
-@media (max-width:900px){:root{--nav-h:117px}}
-@media (max-width:840px){:root{--nav-h:125px}}
-@media (max-width:640px){:root{--nav-h:117px}}
+:root{--nav-h:80px;--ease-out:cubic-bezier(.22,.61,.36,1)}
+/* The header's real height at the first styled frame, for the pages that still wear the plain
+   band. Since the Dynamic Island landed (2026-12-21, tools/islandnav.py) the utility bar is not
+   rendered anywhere, so these numbers are the main row alone: .nav is 80px, 72px at ≤900 where
+   the mega goes, 64px at ≤640 — measured on nexus-lab.html, the one document left outside the
+   island (1440→80, 1000→80, 800→72, 600→64, 390→64). The island pages never read these:
+   html.is-island is (0,1,1) and out-ranks :root at (0,1,0) at every width.
+   js/scroll.js still measures the header and overwrites this — that is what the collapse on
+   scroll needs — but a measurement taken after the first frame cannot be the frame's answer.
+   Boot on the old 125px cost nexus-lab 0.00819 of CLS at desk; tools/nav659.mjs is the rig that
+   reads boot CLS, and tests/nav-boot-stability.test.mjs owns the arithmetic. Narrower rungs stay
+   last in this order because both are :root rules and the cascade has no other way to choose. */
+@media (max-width:900px){:root{--nav-h:72px}}
+@media (max-width:640px){:root{--nav-h:64px}}
 
 /* --- page setup: taller bands, anchored scroll targets --- */
 main > section{scroll-margin-top:calc(var(--nav-h) + 1.25rem)}
@@ -599,6 +601,7 @@ h1,h2,h3{letter-spacing:-.03em;font-weight:750}
 @media (min-width:641px){
   .site-header.is-scrolled .nav{height:58px}
   .site-header.is-scrolled .logo-img{height:28px}
+  html:not(.is-island) .site-header.is-scrolled .nav__logo{--logo-mark:28px}
 }
 
 /* --- reveal primitives: translate/scale stay free for hover transforms --- */
@@ -1176,7 +1179,7 @@ html.js-nav .nav__caret{display:grid}
   .topnav__inner{gap:var(--t-2);padding-left:var(--t-2);padding-right:var(--t-2)}
   .site-header .theme-toggle{width:40px;height:40px}
 }
-@media (max-width:430px){.site-header .logo-img{height:32px}.topnav__links .nav__link--acct{font-size:13px}}
+@media (max-width:430px){.site-header .logo-img{height:32px}html:not(.is-island) .site-header .nav__logo{--logo-mark:32px}.topnav__links .nav__link--acct{font-size:13px}}
 @media (max-width:840px){
   .locale__btn,.topnav__links .nav__link--acct{min-height:44px}
   .topnav__inner{min-height:52px}
@@ -6553,3 +6556,306 @@ body.report-open{overflow:hidden}
     :is(.card,.feature,.panel,.contact-info__card,.map-card,.catalog-cta,.rail-card,.step,.collection):active{transform:none}
   .shot:active .shot__zoom{scale:1}
 }
+
+/* =====================================================================
+   THE DYNAMIC ISLAND HEADER — ported from dynamiclake.com/extensions
+   ---------------------------------------------------------------------
+   One floating pill instead of a full-width band for the MAIN row: 60px tall, fully
+   round, centred 24px below the utility row. Past scrollY 160 its links clip away to
+   the logo and the controls (max-width 760 -> 110, opacity 0) and spring back with the
+   reference's own overshoot curve on :hover / :focus-within.
+
+   The utility row — the language switcher and "My requests" — is not part of the
+   island. The owner ruled that on 2026-12-21: they stay at the top of the page exactly
+   as they were, with their own band, so nothing here restyles `.topnav` and the sheet
+   keeps its legacy 56px phone start.
+
+   The pill leaves the flow at every width. The reference grows it in flow, which would
+   move every consumer of --nav-h (.hero's min-height among 32) on every collapse, and on
+   a phone would push the page down as the sheet opens. Absolutely centring it with auto
+   margins — not a transform — keeps `position:fixed` descendants (the language sheet)
+   anchored to the viewport instead of to the pill.
+
+   Gated on html.is-island, which tools/islandnav.py writes into the 54 documents that
+   carry the utility row. nexus-lab.html has the nav without that row and keeps the
+   band it has; `html:not(.is-island) .nav__island{display:contents}` means a page
+   without the class lays out as the old flex row. The class is markup, not a script,
+   because :root has to answer with the island's height before the first frame —
+   tests/nav-boot-stability.test.mjs is the reason that rule exists.
+   ===================================================================== */
+
+/* The header box is the utility row plus the pill's stage, and the row is what moves:
+   45px of topbar + 104 (24 + 60 + 20) on the desk, + 80 (12 + 56 + 12) once the drawer
+   takes the links, and the top bar grows to 53px below 841px for its 44px touch targets.
+   Measured live at 1440/1024/390 on 2026-12-21; js/scroll.js rewrites the same number off
+   the header box, so a boot rung that disagrees with it is a visible climb. */
+html.is-island{--nav-h:104px}
+@media (max-width:1199px){html.is-island{--nav-h:80px}}
+
+/* the band is gone: no fill, no rule, no frost, and the two pseudo-layers that drew
+   the glass go with it. The pointer glow in js/main.js keeps writing --gx/--gy, which
+   is inert here — nothing reads it once these two are off. */
+html.is-island .site-header{background:none;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+html.is-island .site-header::before,html.is-island .site-header::after{content:none;display:none}
+html:not(.is-island) .nav__island{display:contents}
+
+/* the centring stage. .nav carries .container, so the max-width and its padding are
+   answered here: the pill centres on the viewport, not inside a 1400px column. The stage
+   has a declared height because the pill inside it is out of the flow — an in-flow pill
+   whose width is animating is a layout shift on every collapse (measured at 0.019 of the
+   desk CLS on its own).
+   .site-header is in the selector because css/style.css:600 condenses the row on scroll at
+   0,3,0, which out-ranks a 0,2,1 island rule: the stage shrank 104→80 mid-scroll,
+   js/scroll.js rewrote --nav-h from the shrunken box, and everything hung under the header
+   moved. The island owns its own stage height at every scroll position. */
+html.is-island .site-header .nav{position:relative;height:104px;min-height:0;max-width:none;gap:0;margin:0;padding:0;pointer-events:none}
+
+/* --- the island itself --- */
+html.is-island .nav__island{pointer-events:auto;position:absolute;top:24px;inset-inline:0;
+  margin-inline:auto;width:max-content;max-width:calc(100vw - 26px);display:flex;align-items:center;height:60px;
+  padding:0 12px 0 22px;border-radius:999px;background:#120809;color:#f2e4de;
+  border-top:1px solid rgba(255,255,255,.14);
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -20px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.5)}
+html.is-island[data-theme="light"] .nav__island{background:#1c1c1c;color:#fff;
+  box-shadow:0 18px 40px -22px rgba(38,16,15,.55),0 0 0 1px rgba(0,0,0,.12)}
+html.is-island .nav__logo{gap:.5rem;margin-inline-end:.15rem}
+
+/* =============================================================================
+   THE MARK'S HALO — a spinning dashed ring with a neon edge around the nav logo
+   =============================================================================
+   The owner asked for this on 2026-12-21 and then named the motion himself:
+   buildpacelabs.github.io/the-pass-studio/basalt-and-barley. Its crest spins in
+   ref.css:410 as `spin 60s linear infinite` about `transform-origin:100px 100px`
+   — the shape's own centre — with `@media (prefers-reduced-motion:reduce){
+   animation:none}` at :411. Constant angular speed is the whole character: eased
+   or fast, a circle of dashes stops reading as a seal and starts reading as a
+   loading spinner. So 60s, linear, about its own centre, and inert on reduce.
+
+   nexus-lab is excluded by :not(.nx-mark): its nav wears the Nexus hexagon mark, not
+   this logo, so a BrownHub halo there would put a second brand face on another page.
+   --logo-mark rides the same declaration that sets .logo-img height, so the ring
+   can never drift off a mark that a later rule resized.
+
+   Two hard constraints from the island layer:
+     * the ring is position:absolute. The header box is what js/scroll.js measures
+       to write --nav-h, which ~32 consumers depend on — a halo in flow would move
+       the whole page's vertical rhythm.
+     * inset-inline-start, not left: dir=rtl flips the lockup's order, and a
+       physical left would leave the ring circling empty space.
+   ============================================================================= */
+@keyframes bh-mark-spin{to{transform:rotate(360deg)}}
+.site-header .nav__logo:not(.nx-mark){position:relative;--logo-mark:36px}
+.site-header .nav__logo:not(.nx-mark)::before,
+.site-header .nav__logo:not(.nx-mark)::after{
+  content:"";position:absolute;pointer-events:none;border-radius:50%;
+  --mark-ring:calc(var(--logo-mark) + 14px);
+  width:var(--mark-ring);height:var(--mark-ring);
+  inset-inline-start:calc((var(--logo-mark) - var(--mark-ring))/2);
+  top:50%;margin-top:calc(var(--mark-ring) / -2);
+  animation:bh-mark-spin 60s linear infinite}
+/* the dashes. Neon is a near-white core with a coloured halo, never one flat colour, so the
+   stroke carries three blooms of widening radius and falling alpha: a tight accent core, a
+   mid accent halo, and a wide copper wash. A single shadow reads as a smudge, not light. */
+.site-header .nav__logo:not(.nx-mark)::before{
+  border:1px dashed rgba(var(--accent-rgb),.85);
+  filter:drop-shadow(0 0 2px rgba(var(--accent-rgb),.95))
+         drop-shadow(0 0 7px rgba(var(--accent-rgb),.6))
+         drop-shadow(0 0 18px rgba(var(--accent-2-rgb),.45))}
+/* the light that travels the ring: one bright arc on the same circle, so the halo has
+   a leading edge rather than a flat even glow */
+.site-header .nav__logo:not(.nx-mark)::after{
+  background:conic-gradient(from 0deg,rgba(var(--accent-2-rgb),0) 0 284deg,
+    rgba(var(--accent-2-rgb),.95) 326deg,rgba(255,250,244,1) 350deg,rgba(var(--accent-2-rgb),0) 360deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  filter:blur(.5px) drop-shadow(0 0 6px rgba(var(--accent-2-rgb),.95))
+         drop-shadow(0 0 16px rgba(var(--accent-rgb),.55))}
+@media (prefers-reduced-motion:reduce){
+  .site-header .nav__logo:not(.nx-mark)::before,.site-header .nav__logo:not(.nx-mark)::after{animation:none}}
+
+html.is-island .site-header .logo-img{height:32px}
+html.is-island .site-header .nav__logo{--logo-mark:32px}
+
+/* --- the rail: the part that collapses ---
+   css/style.css:34 and :640 make .nav__menu a fixed drawer below 1180px (inset:72px,
+   translateY(-120%), opacity 0, pointer-events none) and :2251 pins inset:var(--nav-h)
+   at every width. Inside the island it is none of those things, so every one of them
+   is answered here — leaving any out hides the links between 901 and 1180. */
+html.is-island .nav__menu{display:flex;align-items:center;position:relative;inset:auto;transform:none;opacity:1;
+  pointer-events:auto;flex-direction:row;flex-wrap:nowrap;background:none;border:0;max-height:none;overflow:visible;
+  margin-inline-start:10px;padding:0;gap:2px;white-space:nowrap}
+html.is-island .nav__link{font-size:15px;font-weight:500;color:#c3a79f;padding:10px 12px;border-radius:999px;
+  transition:color .2s}
+html.is-island .nav__link::after{display:none}
+html.is-island .nav__link:hover{color:#f0474c}
+html.is-island .nav__link--active,html.is-island .nav__link[aria-current="page"]{color:#fff}
+html.is-island[data-theme="light"] .nav__link{color:#c9c9c9}
+html.is-island[data-theme="light"] .nav__link:hover{color:#ff6b70}
+html.is-island .nav__menu .nav__link--acct{color:#c3a79f;padding:10px 12px;text-align:start;font-size:15px;width:auto}
+html.is-island .nav__menu .nav__link--acct:hover{color:#f0474c}
+
+/* --- the tail: the language switcher and My requests sit at the end of the rail and stay
+   tucked away until the pill is hovered. Ruled by the owner on 2026-12-21: "Let the Language
+   and My requests add up in the Island and show when hover."
+   Gated on (hover:hover), and that is what the gate is for: on a 1280px tablet that reports
+   no hover there is nothing to reveal with, so hiding the tail would hide it for good. The
+   pill's own spring is gated the same way below.
+   Two other things keep this honest. An open language sheet forces its own item revealed: the
+   panel is a child of .locale, and an ancestor at opacity 0 is both invisible and the
+   containing block for the fixed panel, which would take the whole sheet with it. And none
+   of this is keyed to scripting-off — html.js-nav is the gate, so a crawler or a visitor
+   without scripting sees both items in the plain row, exactly as before. --- */
+@media (hover:hover){
+  html.is-island.js-nav .nav__menu>.locale,
+  html.is-island.js-nav .nav__menu>.nav__util{max-width:0;opacity:0;overflow:hidden;margin-inline-end:-2px;
+    transition:max-width .5s cubic-bezier(.3,1.25,.4,1),opacity .25s,margin .5s}
+  html.is-island.js-nav .nav__island:hover>.nav__menu>.locale,
+  html.is-island.js-nav .nav__island:hover>.nav__menu>.nav__util,
+  html.is-island.js-nav .nav__menu>.locale:focus-within,
+  html.is-island.js-nav .nav__menu>.nav__util:focus-within,
+  html.is-island .nav__menu>.locale.is-open{max-width:none;opacity:1;overflow:visible;margin-inline-end:0}
+}
+html.is-island .nav__caret{width:20px;height:20px;display:inline-grid;place-items:center;margin-inline-start:-4px;
+  background:none;border:0;color:#c3a79f;cursor:pointer;padding:0;transition:opacity .3s}
+html.is-island .nav__caret svg{transition:rotate .3s ease}
+html.is-island .nav__item--drop.is-open .nav__caret svg{rotate:180deg}
+
+/* --- the controls at the right end of the pill: search and display mode ---
+   Language and "My requests" are not here: they stayed in the utility row above. */
+html.is-island .nav__actions{display:flex;align-items:center;gap:2px;flex:none;margin-inline-start:6px}
+html.is-island .nav__search,html.is-island .theme-toggle{width:38px;height:38px;margin:0;border-radius:50%;
+  border:0;background:transparent;color:#c3a79f;box-shadow:none;display:grid;place-items:center;cursor:pointer;
+  transition:background .2s,color .2s}
+html.is-island .nav__search:hover,html.is-island .theme-toggle:hover,
+html.is-island .nav__search[aria-expanded="true"],html.is-island .theme-toggle[aria-expanded="true"]{
+  background:rgba(255,255,255,.1);color:#fff;border-color:transparent}
+/* Only the display-mode menu is the pill's own. The language sheet hangs off the utility
+   row now, so it keeps the legacy surfaces that row was styled with. */
+html.is-island .theme-menu{background:#120809;color:#f2e4de;
+  border-top:1px solid rgba(255,255,255,.14);border-radius:20px;
+  box-shadow:0 22px 44px -22px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.5)}
+html.is-island .theme-menu__opt{color:#c3a79f}
+html.is-island .theme-menu__opt:hover{background:rgba(255,255,255,.08);color:#fff}
+
+/* --- desk: the spring. 1200px is where the pill's own content fits with the tail revealed
+   (mark 219 + rail 812 + controls 78 + padding 34 = 1153, plus the 26px viewport gutter the
+   pill is capped by). Below it the same content lives in the sheet, which is why the site's
+   own 1180px drawer gate is not the boundary here: at 1181 the hovered pill had 2px of slack
+   and the rail's tail was already clipping 52px. --- */
+@media (min-width:1200px){
+  html.is-island .nav__menu{max-width:830px;overflow:hidden;
+    transition:max-width .6s cubic-bezier(.3,1.25,.4,1),opacity .35s}
+  /* the spring itself, and only where a pointer can actually release it: with no hover on a
+     wide touchscreen the clip would have nothing to undo it, and the nav would go away. */
+  @media (hover:hover){
+    html.is-island .site-header.is-island-closed .nav__island:not(:hover):not(:focus-within):not(:has(.locale.is-open)) .nav__menu{
+      max-width:110px;opacity:0}
+    html.is-island .site-header.is-island-closed .nav__island:not(:hover):not(:focus-within) .nav__caret{opacity:0}
+  }
+  /* the About panel and the open language sheet are children of the rail the clip belongs
+     to, and the mega panel is only useful while its own row is legible: all three stop the
+     clip while they are out — an opacity-0 rail is the containing block for a fixed panel
+     sitting inside it, so the sheet would vanish with it. */
+  html.is-island .nav__menu:has(.nav__item--drop.is-open),
+  html.is-island .nav__menu:has(.locale.is-open){overflow:visible}
+  html.is-island .site-header.is-mega-open .nav__menu{max-width:830px;opacity:1}
+  /* the panel hangs as its own island under the About item */
+  html.is-island .nav__drop{position:absolute;top:calc(100% + 12px);inset-inline-start:50%;
+    transform:translate(-50%,-6px);display:flex;flex-direction:column;gap:2px;min-width:150px;padding:10px;
+    border-radius:22px;background:#120809;border-top:1px solid rgba(255,255,255,.14);
+    box-shadow:0 22px 44px -22px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.5);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .25s,transform .35s cubic-bezier(.3,1.25,.4,1),visibility .25s}
+  html.is-island .nav__item--drop.is-open .nav__drop,html.is-island .nav__item--drop:hover .nav__drop,
+  html.is-island .nav__item--drop:focus-within .nav__drop{opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%,0)}
+  html.is-island .nav__drop .nav__link{padding:9px 12px;font-size:14px;border-radius:14px}
+  /* the language sheet on a desk pill: the rail it sits in is the clipped box, so the panel
+     is taken out to the viewport and anchored under the pill instead of under its button.
+     Only the position is restated here — the width stays the legacy calc, which is built from
+     the --locale-cols translate.js measures. A fixed width here would be an invented number
+     that fights the column count. */
+  html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-h) - 12px);
+    inset-inline:0;margin-inline:auto;
+    max-height:calc(100dvh - var(--nav-h) - 24px - max(var(--cookie-h,0px), var(--lead-h,0px)))}
+}
+html.is-island[data-theme="light"] .theme-menu{background:#1c1c1c;color:#fff}
+
+/* --- the drawer: below the site's own 1180px gate the pill keeps the mark, the burger and
+   the two control circles in one row, and the links hang under it --- */
+@media (max-width:1199px){
+  html.is-island .site-header .nav{height:80px}
+  html.is-island .nav__island{top:12px;width:max-content;max-width:calc(100vw - 20px);height:auto;min-height:56px;
+    padding:9px 10px 9px 16px;border-radius:28px;flex-wrap:nowrap;justify-content:space-between}
+  html.is-island .site-header .logo-img{height:28px}
+  html.is-island .site-header .nav__logo{--logo-mark:28px}
+  html.is-island .nav__toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    order:2;width:36px;height:36px;margin:0;padding:0;gap:6px;background:none;border:0;cursor:pointer}
+  html.is-island .nav__toggle span{width:20px;height:2px;background:#f2e4de;border-radius:2px;transition:transform .25s,opacity .2s}
+  html.is-island .nav__island.is-open .nav__toggle span:first-child{transform:translateY(8px) rotate(45deg)}
+  html.is-island .nav__island.is-open .nav__toggle span:nth-child(2){opacity:0}
+  html.is-island .nav__island.is-open .nav__toggle span:last-child{transform:translateY(-8px) rotate(-45deg)}
+  html.is-island .nav__actions{order:3;flex:none;margin-inline-start:2px}
+  /* The drawer hangs under the pill instead of pushing the page: --nav-h and the pinned
+     stage below it never see the open state. It is centred with a margin, not a transform:
+     the sheet has to be measured against the viewport, and its own scroll box would clip a
+     fixed descendant sitting inside a transformed ancestor. */
+  html.is-island.js-nav .nav__menu{display:none;position:absolute;top:calc(100% + 10px);inset-inline-start:50%;
+    margin-inline-start:calc(min(340px, 100vw - 26px) / -2);width:min(340px,calc(100vw - 26px));
+    flex-direction:column;align-items:stretch;
+    gap:0;padding:8px 14px 12px;border-radius:26px;background:#120809;
+    border-top:1px solid rgba(255,255,255,.14);
+    box-shadow:0 26px 50px -24px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.5);
+    overflow:auto;overscroll-behavior:contain;
+    max-height:calc(100vh - var(--nav-h) - 14px - max(var(--cookie-h,0px), var(--lead-h,0px)))}
+  html.is-island.js-nav .nav__menu{max-height:calc(100dvh - var(--nav-h) - 14px - max(var(--cookie-h,0px), var(--lead-h,0px)))}
+  html.is-island.js-nav .nav__island.is-open .nav__menu{display:flex;animation:island-drop .32s cubic-bezier(.3,1.25,.4,1)}
+  html.is-island .nav__menu .nav__link{display:block;padding:11px 4px;font-size:17px;color:#e6d5cf;border-radius:0}
+  /* the sheet is already open, so the About children ride under it and the caret has
+     nothing to toggle — it would only sit on a row of its own. */
+  html.is-island .nav__caret{display:none}
+  html.is-island .nav__drop{position:static;display:block;opacity:1;visibility:visible;transform:none;
+    background:none;border:0;box-shadow:none;min-width:0;padding:0;
+    padding-inline-start:14px}
+  html.is-island .nav__drop .nav__link{font-size:15px;padding:8px 4px;color:#b9968f}
+  /* The tail is a sheet row here: the burger is the reveal, so the hover collapse does not
+     apply. A divider above the language item keeps it from reading as another page link. */
+  html.is-island.js-nav .nav__menu>.locale,
+  html.is-island.js-nav .nav__menu>.nav__util{max-width:none;opacity:1;overflow:visible;margin:0}
+  html.is-island .nav__menu>.locale{position:static;border-top:1px solid rgba(255,255,255,.1);
+    padding-top:6px;margin-top:6px}
+  html.is-island .nav__menu .locale__btn{width:100%;justify-content:space-between;min-height:44px;padding:11px 4px;
+    background:none;border:0;border-radius:0;color:#e6d5cf;font-size:17px}
+  html.is-island .nav__menu .nav__link--acct{width:100%;text-align:start;min-height:44px;font-size:17px}
+  /* No mega under the pill: the sheet is the whole menu here, as it is on the site's own
+     drawer. Its caret is hidden, so this only stops a hover from opening a second menu. */
+  html.is-island .mega{display:none}
+  /* The language sheet opens under the pill rather than under its button: the button sits in
+     the middle of a hanging list, and a panel anchored there covers the rows above it. */
+  html.is-island .locale.is-open .locale__panel{top:calc(var(--nav-h) - 12px);inset-inline:0;
+    margin-inline:auto;max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - var(--nav-h) - 24px - max(var(--cookie-h,0px), var(--lead-h,0px)))}
+  /* scripting off, or a page whose theme.js never ran: the links stay in the pill. */
+  html.is-island:not(.js-nav) .nav__island{width:min(340px,calc(100vw - 20px));max-width:calc(100vw - 20px)}
+  html.is-island:not(.js-nav) .nav__menu{position:static;inset:auto;margin:0;transform:none;width:100%;background:none;border:0;
+    box-shadow:none;max-height:none;overflow:visible;padding:6px 0 0}
+  @keyframes island-drop{from{opacity:0;top:calc(100% + 2px)}to{opacity:1;top:calc(100% + 10px)}}
+}
+html.is-island[data-theme="light"] .nav__menu,html.is-island[data-theme="light"] .nav__drop,
+html.is-island[data-theme="light"] .nav__toggle span{color:#f2e4de}
+html.is-island[data-theme="light"] .nav__menu{background:#1c1c1c}
+
+/* Touch: the desk panel rests 6px high and the hover rule is what pulls it down into
+   place. A finger never holds a hover state — and on iOS a tap leaves one stuck — so on
+   a device that reports no pointer the panel rests where the hover rule would have put
+   it. Out-ranked here would leave the sheet 6px short of the pill it hangs from. */
+@media (hover:none){
+  html.is-island .nav__item--drop:hover .nav__drop{transform:translate(-50%,0)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html.is-island .nav__menu,html.is-island .nav__island,html.is-island .nav__drop{transition:none;animation:none}
+}
+/* RTL: the pill centres itself, so only the inline-start offsets needed logical
+   properties — every margin/padding above is already inline-relative. */
+html.is-island[dir="rtl"] .nav__island{padding:0 22px 0 12px}

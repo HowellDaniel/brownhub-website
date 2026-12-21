@@ -284,9 +284,15 @@ test("the paged shelf's touch answer keeps the turn it had", () => {
 /* The press lifts have to come back off under reduced motion, which is how the sheet already treats
    every other transform it grants. */
 test("a press lift is unwound under reduced motion, after the touch block", () => {
-  const touchEnd = Math.max(...rules.filter(isTouch).map((r) => r.at));
+  /* The boundary is the last touch rule that hands out a move, not the last touch rule of any kind:
+     the island layer closes with a `(hover:none)` block that only restates where a hover-rested
+     panel sits (css/style.css:6852), so counting it as a press-lift handout made this gate demand
+     an unwind for a lift nobody grants — and the island layer has no `:active` rule at all. */
+  const lifts = rules.filter((r) => isTouch(r) && /:active\b/.test(r.sel) && movedBy(r.body).length);
+  const touchEnd = Math.max(...lifts.map((r) => r.at));
   const unwound = rules.filter((r) => r.media.some((m) => /prefers-reduced-motion/.test(m))
     && r.at > touchEnd && /:active\b/.test(r.sel) && movedBy(r.body).length);
+  assert.ok(lifts.length, "no touch rule hands out a press lift — this gate has nothing to check, so something moved elsewhere");
   assert.ok(unwound.length, "the touch block hands out press lifts and nothing takes them back");
 });
 
