@@ -6824,10 +6824,10 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
     /* The second half of the same owner's ruling, 2026-12-22: "When scrolling let the island just
        have the logo but when i hover on it let it show everything." Asked whether the two controls at
        the right end hide as well, he answered "Only the logo — everything else on hover", so the
-       folded state is the mark alone. Unlike the rail this one IS keyed to `is-tail-merged`, the
-       scrolled state: up at the top of a page the language item and My-request stand in their own band
-       ("let the language and my request detach from it and stay at the top the way they where"), but
-       search and display mode have no other home — folding them there would leave a desk visitor
+       tail and the controls fold with the rail. Unlike the rail this one IS keyed to `is-tail-merged`,
+       the scrolled state: up at the top of a page the language item and My-request stand in their own
+       band ("let the language and my request detach from it and stay at the top the way they where"),
+       but search and display mode have no other home — folding them there would leave a desk visitor
        without either until a pointer found the glass. While merged they are folded yet still focused,
        and a collapsed control that takes focus answers `:focus-within` on the pill and springs open,
        which is the same keyboard path the rail already relies on. `html:not(.is-searching)` is the one
@@ -6835,6 +6835,18 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
        open search would fold away the very button that closes it. */
     html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged .nav__island:not(:hover):not(:focus-within) .nav__tail,
     html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged .nav__island:not(:hover):not(:focus-within) .nav__actions{max-width:0;opacity:0;margin-inline-start:0}
+    /* The third clause, the same day: "Expand the size of the island like that of the temple when
+       scrolling but shows everything on hover the way it is" — "the temple" is the template,
+       dynamiclake.com/liquidglass, the page this island was ported from. Its own .closed resting
+       state is `.links{max-width:110px;opacity:0}`: the pill rests WIDER than the logo, holding
+       110px of blank rail, and hover springs it. So the fold above gains this reserve — the rail
+       rests at the template's 110px and its 10px lead comes back with it, because the standing clip
+       (the rule two above) zeroes both and this one must out-rank it, which it does on the two extra
+       keys. `:not(.is-searching)` matches the fold it completes. `:not(.is-mega-open)` hands a
+       stuck state back to the mega release below: a panel left open while the pointer left the
+       header can co-exist with `is-tail-merged`, that release is far weaker than this rule, and
+       without the escape the reserve would clip the rail under its own open panel. */
+    html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:110px;opacity:0;margin-inline-start:10px}
   }
   /* An open About panel is a child of the rail the clip belongs to, and the mega panel is only
      useful while its own row is legible: both stop the clip while they are out — an opacity-0

@@ -215,10 +215,13 @@ const PROBE = `(function(){
     tailDisp: tail?cs(tail).display+' w'+Math.round(tail.getBoundingClientRect().width):'-',
     slotNames: names(slot), tailNames: names(tail),
     pill: box(isl), pillH: isl?Math.round(isl.getBoundingClientRect().height):-1,
-    /* The owner's ruling of 2026-12-22 ("When scrolling let the island just have the logo") folds the
-       tail and the controls away with the rail, so a resting merged pill is the mark alone. Their
-       painted widths are the claim; pillW vs logoW is the tie — the pill declares 18px of leading and
-       10px of trailing padding, so a logo-only pill is the mark plus 28px, nothing else. */
+    /* The owner's rulings of 2026-12-22 fold the tail and the controls away with the rail ("When
+       scrolling let the island just have the logo"), then widen what rests ("Expand the size of the
+       island like that of the template when scrolling but shows everything on hover the way it is" —
+       the template is dynamiclake.com/liquidglass, whose .closed rail rests at 110px). So a resting
+       merged pill is the mark plus a 110px blank rail reserve. Painted widths are the claim;
+       pillW vs logoW is the tie — the pill declares 18px of leading and 10px of trailing padding,
+       the rail's 10px lead comes back with the reserve, so the resting pill is the mark plus 150. */
     tailW: tail?Math.round(tail.getBoundingClientRect().width):-1,
     tailOp: tail?cs(tail).opacity+' '+cs(tail).overflow:'-',
     actW: (function(){ var a=d.querySelector('.nav__actions'); return a?Math.round(a.getBoundingClientRect().width):-1; })(),
@@ -580,17 +583,23 @@ async function desk() {
     chk(same(t1.hdr, 84), "the header box is the pill-only height once folded", t1.hdr + "px");
     chk(t1.tailDisp.startsWith("flex"), "the pill's tail is on screen", t1.tailDisp);
 
-    /* --- and untouched, the folded pill wears the mark alone ---
+    /* --- and untouched, the folded pill wears the mark and the template's rail reserve ---
        Clause one of the owner's ruling of 2026-12-22: "When scrolling let the island just have the
-       logo". The items are still IN the tail (t1.tail above), which is what makes this a fold and not a
-       removal: they come back on hover, and the next sub-arm shows a keyboard reaching them does too.
-       The pill's own box is the tie — it declares `padding:0 10px 0 18px`, so a logo-only pill is the
-       mark plus 28px, and anything wider is a surface the fold failed to gather. */
+       logo". Clause three, later the same day, widened what rests: "Expand the size of the island
+       like that of the temple when scrolling but shows everything on hover the way it is" — the
+       temple is the template, dynamiclake.com/liquidglass, whose .closed rail rests at
+       max-width:110px;opacity:0. So the glass is the mark plus a 110px blank reserve, and the tail
+       and the controls still fold to nothing. The items are still IN the tail (t1.tail above), which
+       is what makes this a fold and not a removal: they come back on hover, and the next sub-arm
+       shows a keyboard reaching them does too. The pill's own box is the tie — 18px leading + 10px
+       trailing padding + the mark + the rail's restored 10px lead + the 110px reserve = mark + 150. */
     console.log("  resting merged pill:", JSON.stringify({ pillW: t1.pillW, logoW: t1.logoW, railW: t1.railW,
-      tailW: t1.tailW, tailOp: t1.tailOp, actW: t1.actW, actOp: t1.actOp, hovIsl: t1.hovIsl }));
+      railMax: t1.railMax, tailW: t1.tailW, tailOp: t1.tailOp, actW: t1.actW, actOp: t1.actOp, hovIsl: t1.hovIsl }));
     chk(t1.tailW < 6 && t1.actW < 6, "scrolled and not touched, the tail and the controls fold to nothing",
       `tail=${t1.tailW}px actions=${t1.actW}px (${t1.tailOp} / ${t1.actOp}) island:hover=${t1.hovIsl}`);
-    chk(t1.pillW <= t1.logoW + 34, "so the glass is the mark plus its own padding",
+    chk(t1.railW === 110 && t1.railMax === "110px", "and the rail keeps the template's 110px reserve",
+      `rail=${t1.railW}px (max ${t1.railMax})`);
+    chk(same(t1.pillW - t1.logoW, 150), "so the glass is the mark plus the reserve and its own padding",
       `pill=${t1.pillW}px around a ${t1.logoW}px mark`);
     /* Reachability, not appearance: the fold is keyed to `:not(:focus-within)`, so a Tab that lands on a
        folded control springs the pill before the visitor can be stranded behind it. focus() drives the
@@ -662,7 +671,7 @@ async function desk() {
     const t3 = await C.probe();
     chk(s3 === true, "re-merge settled before the read", "transitions running: " + t3.anims);
     chk(t3.merged === true && t3.tail >= 1, "it re-merges when the pointer leaves", `merged=${t3.merged} tail=${t3.tail}`);
-    chk(t3.railW < 40, "and the rail goes short again", t3.railW + "px");
+    chk(t3.railW === 110, "and the rail goes back to the template's reserve", t3.railW + "px");
 
     /* --- keyboard: focus inside the nav must do what hover does --- */
     await C.ev("document.querySelector('.nav__logo').focus(); return 1"); await C.rest();
@@ -674,7 +683,7 @@ async function desk() {
        The folded tail is a state you READ, not one you click: moving the cursor onto the nav is what
        separates the band, so the item is always back in the band before the pointer reaches it. The
        2026-12-22 ruling ("When scrolling let the island just have the logo") changed what a scrolling
-       visitor sees while folded — the mark alone — so the old "the chip paints inside the pill" gate
+       visitor sees while folded — the mark plus the template's 110px reserve — so the old "the chip paints inside the pill" gate
        now reads the fold: the chip's rect still reports 108px of layout the clip does not paint, the
        items stay in the pill's own tail list, and the painted-inside proof moves to the sprung pill
        below, reached the way a keyboard reaches it. focus, not the pointer: focusin sets apart, but the
@@ -842,10 +851,11 @@ async function glass() {
   console.log("\n===== GLASS — does the backdrop actually composite behind the pill? =====");
   await session("glass", { w: 1440, h: 900, dark: true, settle: 2000 }, async (C) => {
     console.log("  modal:", await C.dismiss());
-    /* The 2026-12-22 ruling ("When scrolling let the island just have the logo") made the resting pill
-       62px of mark, which is narrower than the 120px interior this survey needs — so the glass is
-       graded the way a visitor grades it: with the pointer PARKED on the glass, where :hover springs
-       the rail and holds the pill wide at every scroll depth. The pointer never moves again in this
+    /* The 2026-12-22 rulings took the resting pill from the mark alone to the mark plus the
+       template's 110px rail reserve — but the survey needs ONE unchanging state at every scroll
+       depth, not merely a wide one, so the glass is still graded the way a visitor grades it: with
+       the pointer PARKED on the glass, where :hover springs the rail and holds the pill at its
+       sprung width. The pointer never moves again in this
        arm, so every crop below is read in the same state; a y where the engine reports the pill not
        hovered is a y whose glass is not the glass being judged, and is skipped rather than averaged in. */
     await C.goto(0); await C.rest();

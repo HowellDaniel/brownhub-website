@@ -336,12 +336,15 @@ test("short at rest, long on hover: the clip is the resting state, not a scrolle
   /* The owner's ruling of 2026-12-22: "Let the island be short, but becomes long the way it is
      when hover." The shipped layer only clipped the rail past scrollY 160, so the pill was a wide
      bar at the top of every page and a compact one after that. Collapsing the rail to 0 also
-     removes the 110px of dead space the old clip left between the mark and the controls. */
+     removes the 110px of dead space the old clip left between the mark and the controls. Later
+     the same day he gave that 110px back for the scrolled state ("Expand the size of the island
+     like that of the temple when scrolling") — the merged reserve rule pins it there and
+     out-ranks this one; this rule keeps governing the standing rest. */
   /* The two rules below are matched with the media block's own indent allowed: their placement
      inside (min-width:1200px) and (hover:hover) is proved separately, by walking the enclosing
      braces, so what matters here is that each is one whole rule and not a fragment of another. */
   has(/^ {0,4}html\.is-island\.js-nav \.nav__island:not\(:hover\):not\(:focus-within\) \.nav__menu\{max-width:0;opacity:0;margin-inline-start:0\}$/m,
-    "the rail collapses at every scroll position, and the stage's 10px lead margin collapses with it or the pill keeps a dead gap");
+    "the standing rail collapses to nothing with its 10px lead — the merged reserve out-ranks it while scrolled");
   assert.ok(!/is-island-closed/.test(css),
     "the scroll class is retired: nothing about the pill's shape depends on scrollY any more, only on whether a pointer is on it");
   const clip = css.indexOf("html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0");
@@ -355,11 +358,11 @@ test("short at rest, long on hover: the clip is the resting state, not a scrolle
     "the merged items sit in their own list at the pill's tail, outside the rail — so the rail's clip never has to make room for them");
 });
 
-test("scrolled, the pill wears the mark alone: the tail and the controls fold with the rail", () => {
+test("scrolled, the tail and the controls fold with the rail, and the glass keeps the template's 110px reserve", () => {
   /* The owner's ruling of 2026-12-22: "When scrolling let the island just have the logo but when i
      hover on it let it show everything." Asked whether Search and display mode hide too, he answered
-     "Only the logo — everything else on hover", so the resting state is three folded surfaces and not
-     one. Unlike the rail, the fold is keyed to `is-tail-merged`, which is the scrolled state: at the
+     "Only the logo — everything else on hover", so the tail and the controls fold with the rail.
+     Unlike the rail, the fold is keyed to `is-tail-merged`, which is the scrolled state: at the
      top of the page the language item and My-request stand in their own band ("when it goes to the
      home let the language and my request detach from it and stay at the top the way they where"),
      while search and display mode have no other home at all — folding them there would strand them
@@ -373,6 +376,21 @@ test("scrolled, the pill wears the mark alone: the tail and the controls fold wi
   const around = mediaStack(at);
   assert.ok(around.includes("(min-width:1200px)") && around.includes("(hover:hover)"),
     `and it sits inside both gates like the rail's does — below 1200 the items live in the sheet, and a wide touchscreen has no hover to release a fold with (@media ${around.join(" / ") || "none"})`);
+
+  /* The same day's third clause widened what rests: "Expand the size of the island like that of the
+     temple when scrolling but shows everything on hover the way it is." "The temple" is the
+     template the island was ported from — dynamiclake.com/liquidglass — whose .closed rail rests at
+     max-width:110px;opacity:0, so the merged pill rests wider than the mark instead of wearing the
+     mark alone: the rail keeps 110px of blank glass and its 10px lead comes back with it. */
+  const RSEL = "html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu";
+  const rat = css.indexOf(RSEL);
+  assert.ok(rat > 0, "the merged rail reserve exists");
+  const reserveRule = css.slice(rat, css.indexOf("}", rat) + 1);
+  assert.ok(reserveRule.trim() === RSEL + "{max-width:110px;opacity:0;margin-inline-start:10px}",
+    "the reserve is the template's own 110px with the rail's restored 10px lead — found: " + reserveRule.replace(/\s+/g, " "));
+  const rAround = mediaStack(rat);
+  assert.ok(rAround.includes("(min-width:1200px)") && rAround.includes("(hover:hover)"),
+    `the reserve sits inside both gates like the fold it completes (@media ${rAround.join(" / ") || "none"})`);
 
   /* A clip that is not paired with a transition snaps. It also has to be the ≥1200 rule only: below
      the boundary the tail is empty and the controls are the pill's whole content. */
