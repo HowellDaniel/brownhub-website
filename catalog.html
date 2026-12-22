@@ -44,7 +44,7 @@
   <meta name="apple-mobile-web-app-title" content="BrownHub Studio">
   <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" imagesrcset="images/home/design-composition.avif 960w, images/home/hi/design-composition.avif 1600w" imagesizes="(max-width:719px) 50vw, 100vw">
-  <link rel="stylesheet" href="css/style.min.css?v=211">
+  <link rel="stylesheet" href="css/style.min.css?v=213">
   <script src="js/theme.js?v=4"></script><script src="js/lights.js?v=6"></script><script src="js/player.js?v=1" defer></script><script src="js/voice.js?v=1" defer></script>
   <!-- BEGIN tools/videoseo.py: the print clips, written for a crawler -->
   <script type="application/ld+json">
@@ -659,6 +659,13 @@
 </head>
 <body data-nav="catalog">
   <header class="site-header">
+    <div class="topnav">
+      <div class="container topnav__inner">
+        <ul class="topnav__links" id="topnav-slot">
+          <li class="locale" id="locale" data-i18n="off"></li>
+        </ul>
+      </div>
+    </div>
     <nav class="nav container" aria-label="Main navigation">
       <div class="nav__island">
       <a href="index.html" class="nav__logo"><img src="images/logo.png" alt="BrownHub" class="logo-img" width="240" height="240" decoding="async"><span class="brand-name" aria-hidden="true">BrownHub Studio</span></a>
@@ -677,8 +684,8 @@
           </ul>
         </li>
         <li><a href="haul.html" class="nav__link">Luggage</a></li>
-        <li class="locale" id="locale" data-i18n="off"></li>
       </ul>
+      <ul class="nav__tail" id="nav-tail"></ul>
       <div class="nav__actions">
         <button class="nav__search" type="button" id="nav-search" aria-label="Search" aria-expanded="false" aria-controls="site-search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
@@ -1246,7 +1253,7 @@
   <script src="js/catalog.js?v=23" defer></script>
   <script src="js/assistant-shared.js?v=1" defer></script><script src="js/chat.js?v=48" defer></script><script src="js/accounts.js?v=22" defer></script><script src="js/store.js?v=31" defer></script>
   <script src="js/scroll.js?v=14" defer></script><script src="js/pinband.js?v=24" defer></script><script src="js/neon.js?v=2" defer></script>
-  <script src="js/ambient.js?v=9" defer></script><script src="js/nav.js?v=16" defer></script><script src="js/search.js?v=27" defer></script><script src="js/pixel.js?v=1" defer></script><script src="js/cookies.js?v=10" defer></script><script src="js/leads.js?v=4" defer></script><script src="js/social.js?v=1" defer></script>
+  <script src="js/ambient.js?v=9" defer></script><script src="js/nav.js?v=18" defer></script><script src="js/search.js?v=27" defer></script><script src="js/pixel.js?v=1" defer></script><script src="js/cookies.js?v=10" defer></script><script src="js/leads.js?v=4" defer></script><script src="js/social.js?v=1" defer></script>
 
 </body>
 </html>

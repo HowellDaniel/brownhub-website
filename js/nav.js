@@ -11,18 +11,86 @@
   var doc = document;
   var header = doc.querySelector(".site-header");
 
-  /* The Dynamic Island's trigger, taken from the reference: past 160px the rail clips
-     away to the mark and the controls. The class goes on the header, not the pill, so
-     the sheet can keep the pill's own :hover / :focus-within as the release — a pointer
-     resting anywhere else on the page never brings the links back. Width-only motion,
-     so --nav-h and everything hung under the header are untouched by it. */
-  if (header && doc.documentElement.classList.contains("is-island") &&
-      header.querySelector(".nav__island")) {
-    var islandClosed = function () {
-      header.classList.toggle("is-island-closed", window.scrollY > 160);
-    };
-    window.addEventListener("scroll", islandClosed, { passive: true });
-    islandClosed();
+  /* The utility band and the pill's tail are one set of items with two homes, and this script
+     moves the items between them — never a copy, so there is one tab stop and one language
+     switcher. Ruled by the owner on 2026-12-22: "let it join the Island when scrolling and when
+     hover let it separate from the island and be on it's own."
+
+     Merged (band folded, items in the pill) needs all four of: wide enough for the rail's own
+     spring, a pointer that can undo the fold, scrolled off the top, and the pointer resting nowhere
+     in the header. Anything short of that and the band stands with its items, which is also the
+     state a visitor without scripting gets from the markup.
+
+     The hover gate is the HEADER, not the pill, and that choice is the difference between a split
+     that settles and one that stutters. Separating grows the header from 85px to 129px with the same
+     top edge, so the standing box contains the folded one: a cursor that was inside is still inside
+     after the change it caused. Gated on the pill, the unfold slid the pill out from under a still
+     cursor, which read as a leave, which merged, which brought it back underneath again — measured
+     at 17 class flips and 70 pointerenter events in 2.5 seconds of a parked pointer, with the whole
+     page below the header jumping 40px each time (tools/island660.mjs --arms=loop).
+
+     Two things here are deliberate. The class names the folded state (`is-tail-merged`) and its
+     ABSENCE is the standing band: nav.js is `defer`, so a class this script had to add to unfold
+     the row would arrive ~460ms into every load and the first frame would paint a collapsed band
+     whose 45px the boot --nav-h already counted. And no move happens while focus sits inside
+     either list — re-parenting the element a keyboard visitor is on drops their place. */
+  if (header && doc.documentElement.classList.contains("is-island")) {
+    var slot = doc.getElementById("topnav-slot");
+    var tail = doc.getElementById("nav-tail");
+    var island = header.querySelector(".nav__island");
+    if (slot && tail && island) {
+      var wide = window.matchMedia("(min-width: 1200px)");
+      var canHover = window.matchMedia("(hover: hover)");
+      var apart = false;
+      /* read the position, do not wait for a scroll event: a reload halfway down the page boots
+         with the band standing over content the visitor already scrolled past. */
+      var scrolled = window.scrollY > 160;
+      var merged = false;
+
+      function sync() {
+        var next = wide.matches && canHover.matches && scrolled && !apart;
+        if (next === merged) {
+          header.classList.toggle("is-tail-merged", next);
+          return;
+        }
+        var from = next ? slot : tail;
+        var to = next ? tail : slot;
+        if (from.contains(doc.activeElement)) return;
+        while (from.firstElementChild) to.appendChild(from.firstElementChild);
+        merged = next;
+        header.classList.toggle("is-tail-merged", next);
+      }
+
+      function rest(state) {
+        apart = state;
+        sync();
+      }
+      /* pointerenter/leave, not mouseover/out: the header's own children would re-fire an out as the
+         pointer crosses from the mark to a link, and the band would stutter on its way down. */
+      header.addEventListener("pointerenter", function () { rest(true); });
+      header.addEventListener("pointerleave", function () { rest(false); });
+      header.addEventListener("focusin", function () { rest(true); });
+      header.addEventListener("focusout", function (e) {
+        if (!header.contains(e.relatedTarget)) rest(false);
+      });
+      window.addEventListener("scroll", function () {
+        var past = window.scrollY > 160;
+        if (past !== scrolled) { scrolled = past; sync(); }
+      }, { passive: true });
+      wide.addEventListener("change", function () { scrolled = window.scrollY > 160; sync(); });
+      canHover.addEventListener("change", sync);
+
+      /* The pill's own pointer light. js/main.js writes --gx/--gy against the header box, which is
+         another 77px of stage above and a different width, so a header-relative point lands off the
+         glass. This is the piece of Liquid Glass that is not a blur: the surface answers the cursor. */
+      island.addEventListener("pointermove", function (e) {
+        var r = island.getBoundingClientRect();
+        island.style.setProperty("--gx", ((e.clientX - r.left) / Math.max(r.width, 1) * 100).toFixed(1) + "%");
+        island.style.setProperty("--gy", ((e.clientY - r.top) / Math.max(r.height, 1) * 100).toFixed(1) + "%");
+      }, { passive: true });
+
+      sync();
+    }
   }
 
   /* Blog and Contact live under About now, written into every page rather than

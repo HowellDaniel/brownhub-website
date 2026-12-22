@@ -1,41 +1,49 @@
 #!/usr/bin/env python3
 """Turn the main nav row of every page into the Dynamic Island.
 
-Why a tool and not an editor: the nav is written into 55 documents by hand. The island
-needs one new wrapper in each, and doing that by hand guarantees a page is missed — a
-missed page shows a header that collapses on scroll but never opens, the one state nobody
-notices until a visitor reports it.
+Why a tool and not an editor: the nav is written into 55 documents by hand. The island needs
+new markup in each, and doing that by hand guarantees a page is missed — a missed page shows a
+header whose items have nowhere to be relocated to, which is the state nobody notices until a
+visitor says the language picker disappeared.
 
-What the island holds. The whole header: the mark, the links, search and display mode, and
-the two items that used to sit in their own band at the top of the page — the language
-switcher and the "My requests" item that js/accounts.js renders. The owner ruled that on
-2026-12-21: "Let the Language and My requests add up in the Island and show when hover."
-So the utility row is deleted, its language item becomes the last <li> of the rail, and
-"My requests" arrives there through js/accounts.js:308, whose existing fallback appends to
-#nav-menu when there is no #topnav-slot to fill. That fallback is the reason the slot is
-removed rather than relocated: one account item, written by one script, in one place.
+What the header holds. The island pill (mark, links, search, display mode) plus the utility band
+that sits above it. The owner went through three rulings:
 
-So the transform is four edits per document:
+  2026-12-21  "Let the Language and My requests add up in the Island and show when hover"
+              → the band was deleted and its two items moved into the pill's rail tail.
+  2026-12-22  "Create a different Nav bar for language and My request like how it was but let it
+              join the Island when scrolling and when hover let it separate from the island and be
+              on it's own" → the band is back, and it is the thing that moves.
+  2026-12-22  "Let the island be short, but becomes long the way it is when hover" → the pill's
+              clipped shape is the resting state, so the rail no longer needs to reserve room for
+              the two items at all.
 
-  1. `<nav class="nav container" …>` gets a `<div class="nav__island">` around its
-     children. The nav keeps its `container` class: css/style.css owns the centring.
-  2. the utility row comes out, and `<li class="locale">` goes in at the rail tail.
-  3. `is-island` goes on the root element, which is what the whole island layer is keyed
-     to. It has to be markup rather than a script: `html.is-island` answers `--nav-h`
-     before the first frame, and a var that arrives after it is the exact bug
+So this tool writes THREE places for those items to live, and js/nav.js moves one copy of them
+between two of the three:
+
+  <ul id="topnav-slot">  in the band — the markup default, and where they stay with scripting off
+  <ul id="nav-tail">     in the pill, used on a desk once the band has folded into the island
+  <ul id="nav-menu">     the rail, which is the phone sheet — where they sit at ≤1199px
+
+All three are <ul>, so a relocated <li> is always a valid list item. One copy is what keeps one
+tab stop and one switcher; js/accounts.js:308 still renders "My requests" into #topnav-slot, so
+restoring the slot restores the account item's home with no change to that script.
+
+Four edits per document:
+
+  1. `<nav class="nav container" …>` gets a `<div class="nav__island">` around its children. The
+     nav keeps its `container` class: css/style.css owns the centring.
+  2. the band is written under <header>, and the pill's tail under the rail.
+  3. `is-island` goes on the root element, which is what the whole island layer is keyed to. It
+     has to be markup rather than a script: `html.is-island` answers `--nav-h` before the first
+     frame, and a var that arrives after it is the exact bug
      tests/nav-boot-stability.test.mjs exists to catch.
-  4. the brand name goes into the header's logo anchor, where js/main.js:139 has been
-     putting it at runtime. Inside a max-content pill that late append is a sideways slide
-     of the whole header, so it belongs in the markup.
+  4. the brand name goes into the header's logo anchor, where js/main.js has been putting it at
+     runtime. Inside a max-content pill that late append is a sideways slide of the whole header.
 
-Shape A is a HEAD-like document (plain main row, utility row present). Shape B is the
-island already wrapped with the utility row still above it — the state of the tree when
-this ruling changed. Both end at the same shape, which `check()` states once.
-
-`<noscript>`/crawler readers keep every link: the island's own hiding is gated on
-`html.js-nav` (js/theme.js, parser-blocking), and `html:not(.is-island) .nav__island`
-renders as `display:contents`, so without scripting the wrapper disappears and the old
-flex row is exactly what it was.
+Three input shapes are accepted and all end at the same output, which `check()` states once:
+the plain old header (band with a <div> locale, no pill), the same page with the pill wrapped and
+the band still standing, and the shipped island (band deleted, locale as the rail's last item).
 
 Usage: python3 tools/islandnav.py          # report only
        python3 tools/islandnav.py --apply  # write
@@ -48,22 +56,32 @@ APPLY = "--apply" in sys.argv
 
 NAV_OPEN = '<nav class="nav container" aria-label="Main navigation">'
 ISLAND_OPEN = '<div class="nav__island">'
-LOCALE = '<div class="locale" id="locale" data-i18n="off"></div>'
+LOCALE_DIV = '<div class="locale" id="locale" data-i18n="off"></div>'
 LOCALE_LI = '<li class="locale" id="locale" data-i18n="off"></li>'
-SLOT = '<ul class="topnav__links" id="topnav-slot"></ul>'
+SLOT_LI = '<ul class="topnav__links" id="topnav-slot">'
+SLOT_OLD = '<ul class="topnav__links" id="topnav-slot"></ul>'
+TAIL = '<ul class="nav__tail" id="nav-tail"></ul>'
 MENU_OPEN = '<ul class="nav__menu" id="nav-menu">'
+ACTIONS = '<div class="nav__actions">'
 HTML_TAG = re.compile(r"<html\b[^>]*>")
 HEADER = re.compile(r'(<header class="site-header"[\s\S]*?</header>)')
+HEADER_OPEN = re.compile(r"^([ \t]*)<header class=\"site-header\">[ \t]*$", re.M)
 LOGO_ANCHOR = re.compile(r'(<a\b[^>]*class="nav__logo"[^>]*>)([\s\S]*?)(</a>)')
 BRAND = '<span class="brand-name" aria-hidden="true">BrownHub Studio</span>'
-UL_OPEN = re.compile(r"<ul[\s>]")
-TOPBAR = re.compile(
+# The band in either of its two historical forms: the old one, where the switcher was a <div>
+# beside an empty slot, and this one, where it is a <li> inside the slot.
+BAND = re.compile(
     r"[ \t]*<div class=\"topnav\">\n"
-    r"[ \t]*<div class=\"container topnav__inner\">\n"
-    r"[ \t]*" + re.escape(LOCALE) + r"\n"
-    r"[ \t]*" + re.escape(SLOT) + r"\n"
-    r"[ \t]*</div>\n"
+    r"(?:[ \t]*<div class=\"container topnav__inner\">\n"
+    r"(?:[ \t]*" + re.escape(LOCALE_DIV) + r"\n)?"
+    r"(?:[ \t]*" + re.escape(SLOT_OLD) + r"\n)?"
+    r"(?:[ \t]*" + re.escape(SLOT_LI) + r"\n"
+    r"[ \t]*" + re.escape(LOCALE_LI) + r"\n"
+    r"[ \t]*</ul>\n)?"
+    r"[ \t]*</div>\n)?"
     r"[ \t]*</div>\n")
+TAIL_LINE = re.compile(r"[ \t]*" + re.escape(TAIL) + r"\n")
+LONE_LOCALE = re.compile(r"[ \t]*" + re.escape(LOCALE_LI) + r"\n")
 
 
 def nav_span(h):
@@ -74,28 +92,6 @@ def nav_span(h):
     s = h.index(NAV_OPEN)
     e = h.find("</nav>", s)
     return "no </nav> after the main nav" if e < 0 else (s, e)
-
-
-def rail_close(h):
-    """Index of the </ul> that closes the nav rail, or a reason string. The About panel
-    is a nested <ul>, so this walks depth instead of taking the first close it sees."""
-    if h.count(MENU_OPEN) != 1:
-        return "nav__menu count=%d" % h.count(MENU_OPEN)
-    i = h.index(MENU_OPEN) + len(MENU_OPEN)
-    depth = 1
-    while True:
-        o = UL_OPEN.search(h, i)
-        c = h.find("</ul>", i)
-        if c < 0:
-            return "no closing </ul> for the nav rail"
-        if o and o.start() < c:
-            depth += 1
-            i = o.start() + 3
-        else:
-            depth -= 1
-            if depth == 0:
-                return c
-            i = c + 5
 
 
 def wrap(h):
@@ -112,28 +108,41 @@ def wrap(h):
             .rstrip("\n") + "\n" + indent + "</div>" + tail.group(0) + h[e:]), None
 
 
-def fold(h):
-    """Utility row out, language item as the rail's last item. Idempotent, and it repairs
-    its own placement: the item is taken out wherever it sits and written again at the tail,
-    so a re-run cannot drift the indentation or leave a second copy."""
-    if TOPBAR.search(h):
-        if LOCALE_LI in h:
-            return None, "rail already holds a language item while the utility row is up"
-        h = TOPBAR.sub("", h, count=1)
-    if LOCALE_LI not in h:
-        return None, "no utility row and no rail language item"
-    h = h.replace(LOCALE_LI, "")
-    at = rail_close(h)
-    if isinstance(at, str):
-        return None, at
-    # Canonical indentation, derived from the rail's own <ul> line rather than from whatever
-    # indent the </ul> line happens to have: a previous run of this tool shifted it, and an
-    # indent read from the damaged line would grow by two on every run.
-    ul_line = h[:h.index(MENU_OPEN)].rindex("\n") + 1
-    ind = re.match(r"[ \t]*", h[ul_line:]).group(0)
-    line = h[:at].rindex("\n") + 1
-    head = h[:line].rstrip()
-    return (head + "\n" + ind + "  " + LOCALE_LI + "\n" + ind + h[at:]), None
+def strip(h):
+    """Every placement this tool has ever written, taken out — text only, there is nothing here
+    that can fail. A re-run rebuilds the header from one shape rather than patching whichever of
+    three it finds, which is the whole reason a regenerated page cannot lose the band or grow a
+    second switcher."""
+    h = BAND.sub("", h)
+    h = TAIL_LINE.sub("", h)
+    return LONE_LOCALE.sub("", h)
+
+
+def place(h):
+    """Write the band under the header and the tail inside the pill, at each neighbour's own
+    indentation. Canonical indents are derived from the anchor lines rather than from whatever
+    a previous run left behind, so repeated runs cannot walk the indentation sideways."""
+    head = HEADER_OPEN.search(h)
+    if not head:
+        return None, "no <header class=\"site-header\"> line"
+    ind = head.group(1) + "  "
+    band = "\n".join([
+        ind + '<div class="topnav">',
+        ind + '  <div class="container topnav__inner">',
+        ind + '    ' + SLOT_LI,
+        ind + '      ' + LOCALE_LI,
+        ind + '    </ul>',
+        ind + '  </div>',
+        ind + '</div>'])
+    at = head.end()
+    h = h[:at] + "\n" + band + h[at:]
+
+    if h.count(ACTIONS) != 1:
+        return None, "nav__actions count=%d" % h.count(ACTIONS)
+    a = h.index(ACTIONS)
+    line = h[:a].rindex("\n") + 1
+    gap = re.match(r"[ \t]*", h[line:]).group(0)
+    return h[:line] + gap + TAIL + "\n" + h[line:], None
 
 
 def brand(h):
@@ -176,18 +185,25 @@ def add_class(h):
 
 
 def check(new, h):
-    """The end state, stated once and applied to both shapes. Anything short of it is a
+    """The end state, stated once and applied to every shape. Anything short of it is a
     document that would render a half-migrated header."""
     if new.count(ISLAND_OPEN) != 1:
         return "island wrapper count != 1"
     if new.count("</nav>") != h.count("</nav>"):
         return "unbalanced </nav>"
-    if TOPBAR.search(new) or '<div class="topnav">' in new:
-        return "utility row still standing"
-    if new.count(LOCALE_LI) != 1:
-        return "rail language item count != 1"
-    if SLOT in new:
-        return "topnav-slot left behind: js/accounts.js would render the account item twice"
+    if new.count('<div class="topnav">') != 1:
+        return "utility band count != 1"
+    if new.count('id="topnav-slot"') != 1:
+        return "the band slot count != 1: js/accounts.js renders the account item into it"
+    if new.count(TAIL) != 1:
+        return "the pill's tail count != 1: the folded items would have nowhere to land"
+    if new.count(LOCALE_LI) != 1 or LOCALE_DIV in new:
+        return "not exactly one language item, in <li> form"
+    slot = new.index('id="topnav-slot"')
+    if not slot < new.index(LOCALE_LI) < new.find("</ul>", slot):
+        return "the language item must sit inside the band's slot"
+    if new.index('id="nav-tail"') > new.index(ACTIONS):
+        return "the tail must sit before the controls, not after them"
     if "is-island" not in HTML_TAG.search(new).group(0):
         return "no is-island on the root element"
     head = HEADER.search(new)
@@ -207,33 +223,28 @@ for dp, dns, fns in os.walk("."):
         if NAV_OPEN not in h:
             continue
 
-        # a page with no utility row (nexus-lab) keeps the header it has: the island layer
-        # is gated on html.is-island, so it is untouched by it.
-        if '<div class="topnav">' not in h and LOCALE_LI not in h:
+        # a page with no utility band and no switcher (nexus-lab) keeps the header it has: the
+        # island layer is gated on html.is-island, so it is untouched by it.
+        if '<div class="topnav">' not in h and LOCALE_LI not in h and LOCALE_DIV not in h:
             untouched.append(f)
             continue
 
-        if ISLAND_OPEN in h:
-            # ---- shape B: island wrapped, utility row still above it ----
-            new, why = fold(h)
-            new, why = brand(new) if new else (None, why)
-            new, why = add_class(new) if new else (None, why)
-        else:
-            # ---- shape A: the plain main row ----
-            new, why = wrap(h)
-            new, why = fold(new) if new else (None, why)
-            new, why = brand(new) if new else (None, why)
-            new, why = add_class(new) if new else (None, why)
+        new = strip(h)
+        if ISLAND_OPEN not in new:
+            new, why = wrap(new)
+        new, why = place(new) if new else (None, why)
+        new, why = brand(new) if new else (None, why)
+        new, why = add_class(new) if new else (None, why)
 
         if new is None:
             rejected.append((f, why))
             continue
-        if new == h:
-            skipped.append(f)
-            continue
         why = check(new, h)
         if why:
             rejected.append((f, why))
+            continue
+        if new == h:
+            skipped.append(f)
             continue
         if APPLY:
             open(f, "w", encoding="utf-8").write(new)
