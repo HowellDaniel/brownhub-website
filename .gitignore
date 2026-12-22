@@ -20,3 +20,6 @@ tools/webkitfx
 # both.
 nexus-lab.html
 css/parked-nexus.css
+
+# markreword.mjs candidate renders — scratch, verified then applied to the real assets
+out-markreword/
