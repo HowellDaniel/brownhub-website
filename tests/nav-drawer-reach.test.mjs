@@ -16,12 +16,15 @@
  * `position:absolute` under the pill, `width:min(340px, 100vw - 26px)`, centred by
  * `margin-inline-start` of half that width — a margin rather than a transform, because the sheet
  * is measured against the viewport and a transformed ancestor would clip its own fixed language
- * panel. It therefore needs its own cap, and the cap has to reserve three things: --nav-h (the
- * stage above it), 14px (the gap the sheet's own top offset leaves below the pill), and the
- * tallest fixed layer at the bottom edge (--cookie-h / --lead-h) — the cookie notice is z-index
- * 9990 over a z-index 100 header, so without that term the last visible row is still covered.
- * Measured live on the built pages: 340x498 language sheet at 390px, and 294x145 at 320px with
- * the cookie band up.
+ * panel. It therefore needs its own cap, and the cap has two terms: --nav-h, which IS the sheet's
+ * top edge by construction (the stage's leftover below the pill equals the gap the sheet hangs
+ * by), and the tallest fixed layer at the bottom edge (--cookie-h / --lead-h) — the cookie notice
+ * is z-index 9990 over a z-index 100 header, so without that term the last visible row is still
+ * covered. A third term used to sit between them for the pill gap, which double-paid it.
+ *
+ * Since 2026-12-22 the sheet holds the seven page links and nothing else: the language switcher
+ * and "My requests" went back to the utility band above the header, and on a phone the band never
+ * folds. The sheet therefore has two rows fewer than the v192 build this file first measured.
  *
  * Both layers keep the same two non-negotiables: it must scroll, and it must not drag the page
  * behind it. And both are gated on `html.js-nav`, so a visitor without scripting never meets a
@@ -112,18 +115,30 @@ test("the legacy cap subtracts the header and the bottom layers it shares the sc
     "the page behind a finger drag would otherwise scroll away while the visitor is reading the menu");
 });
 
-test("the island sheet cap reserves the stage, the pill gap and the bottom layers", () => {
+test("the island sheet cap starts at its own top edge and clears the bottom layers", () => {
   const vh = island.find((f) => /100vh/.test(f.rule));
   const dvh = island.find((f) => /100dvh/.test(f.rule));
   assert.ok(vh && dvh, "the sheet needs a vh fallback and a dvh override, like the legacy drawer");
   assert.match(vh.selector, /html\.is-island\.js-nav/,
     "the sheet only exists when nav.js runs, so its cap rides the same gate as its display — an ungated cap would clip the no-script flex row");
   for (const f of [vh, dvh]) {
-    assert.match(f.rule, /var\(--nav-h\)/, "the sheet hangs under the pill, which sits inside the --nav-h stage");
-    assert.match(f.rule, /14px/, "minus the gap between the pill's bottom and the sheet's top, or the cap overshoots");
+    assert.match(f.rule, /var\(--nav-h\)/,
+      "the cap starts from --nav-h, because that is where the sheet's top edge actually lands");
+    assert.ok(!/max-height:[^}]*14px/.test(f.rule),
+      "and it subtracts no gap term of its own: the sheet hangs one stage-bottom-padding below the pill, so paying for that gap twice would clip two rows short of the viewport");
     assert.match(f.rule, /max\(var\(--cookie-h,\s*0px\),\s*var\(--lead-h,\s*0px\)\)/,
       "the cookie notice covers the sheet's last row without this term — measured at 320px wide");
   }
+  /* --nav-h is only a usable cap if it is the sheet's real top edge. That equality is a
+     construction, not a property: stage height − pill top − pill min-height must be exactly the
+     `top:` gap the sheet hangs by. Written by hand twice, it drifts the first time someone moves
+     the pill — and the drift shows up as rows that scroll but never come into view. */
+  const hang = css.match(/html\.is-island\.js-nav \.nav__menu\{[^}]*top:calc\(100% \+ (\d+)px\)/);
+  const stage = css.match(/@media \(max-width:1199px\)\{[\s\S]*?html\.is-island \.site-header \.nav\{height:(\d+)px\}/);
+  const box = css.match(/@media \(max-width:1199px\)\{[\s\S]*?html\.is-island \.nav__island\{top:(\d+)px;[\s\S]*?min-height:(\d+)px/);
+  assert.ok(hang && stage && box, "the sheet's hang, the stage box and the pill box must all be readable arithmetic");
+  assert.equal(stage[1] - box[1] - box[2], Number(hang[1]),
+    `the stage leaves ${stage[1] - box[1] - box[2]}px below the pill and the sheet hangs ${hang[1]}px, so it does not start at --nav-h`);
   assert.match(vh.rule, /overflow:auto/, "the sheet must scroll, or the tail of eight rows is unreachable");
   assert.match(vh.rule, /overscroll-behavior:contain/, "a finger drag inside the sheet must not scroll the page behind it");
   const cond = enclosingMedia(vh.at);
@@ -144,8 +159,18 @@ test("the sheet's centring and its width are the same expression", () => {
 test("no stale cap is left behind to disagree with either layer", () => {
   assert.ok(!/\.nav__menu\{[^}]*4\.5rem/.test(css),
     "the old short-landscape cap hardcoded 4.5rem against a header that measures 117-125px; kept, it is a second answer to the same question");
-  assert.ok(!/html\.is-island[^}]*\.nav__menu\{[^}]*max-height:calc\(100vh - var\(--nav-h\) - max\(/.test(css),
-    "the island cap must carry its own 14px gap term, not reuse the legacy drawer's arithmetic");
+  assert.ok(!/html\.is-island[^}]*\.nav__menu\{[^}]*max-height:[^}]*- 14px/.test(css),
+    "the sheet hangs exactly the stage's leftover below the pill, which makes --nav-h its real top edge. A gap term in the cap pays that 10px twice and clips rows that were in reach.");
+  /* Since 2026-12-22 the two utility items are relocated rather than duplicated: on a desk they
+     park in the pill's own #nav-tail (outside the rail, which is the box the clip collapses), and
+     on a phone they stay in the band above it — the band stands at every scroll position there,
+     because a phone has no hover to bring a folded one back. Either way the rail never holds them,
+     so nothing may be styled as though it did. */
+  assert.ok(!/\.nav__menu \.nav__tail|\.nav__menu>ul/.test(css),
+    "the tail must not be styled as a child of the rail — the rail is the collapsing box");
+  const parked = css.match(/\.nav__menu>\.locale|\.nav__menu>\.nav__util|\.nav__menu \.locale__btn/);
+  assert.ok(!parked,
+    `a rule styling a utility item inside the rail is a dead rule now (${parked && parked[0]}): the clip would take it out with the links on a desk, and on a phone the item never leaves the band`);
 });
 
 test("each cap is declared after the rule that positions its menu", () => {
