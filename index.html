@@ -44,7 +44,7 @@
   <meta name="apple-mobile-web-app-title" content="BrownHub Studio">
   <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="images/web/reel-poster.avif" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.min.css?v=213">
+  <link rel="stylesheet" href="css/style.min.css?v=214">
   <script src="js/theme.js?v=4"></script><script src="js/lights.js?v=6"></script><script src="js/player.js?v=1" defer></script><script src="js/voice.js?v=1" defer></script>
   <script type="application/ld+json">
 {
@@ -332,7 +332,7 @@
     </div>
     <nav class="nav container" aria-label="Main navigation">
       <div class="nav__island">
-      <a href="index.html" class="nav__logo"><img src="images/logo.png" alt="BrownHub" class="logo-img" width="240" height="240" decoding="async"><span class="brand-name" aria-hidden="true">BrownHub Studio</span></a>
+      <a href="index.html" class="nav__logo"><img src="images/logo.png" alt="BrownHub" class="logo-img" width="240" height="240" decoding="async"></a>
       <button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
         <span></span><span></span><span></span>
       </button>
@@ -395,6 +395,36 @@
           </div>
         </div>
         <div class="hero__visual" aria-hidden="true">
+          <!-- The studio's own seal, standing where the reference site stands its crest: the middle
+               of the hero's artwork column, with the three labels orbiting it. The mark stays upright
+               so it reads; the name and the slogan turn around it — "BROWNHUB STUDIO" along the upper
+               arc, "INTELLECTUAL DEZIGNS" along the lower, both block capitals in the site's own face
+               (no new typeface for the sake of one badge). Both arcs span r=74 and both run left to
+               right — only the sweep flag differs, and that flag is what keeps the lower line readable;
+               see the note beside the paths. Inline SVG, so the content policy needs no widening:
+               nothing here is fetched, and nothing here runs. data-i18n-off because a brand name and
+               a slogan are not prose to translate — the same ruling that keeps og:title English. -->
+          <div class="hero__crest" data-i18n-off>
+            <svg class="crest" viewBox="0 0 200 200" focusable="false">
+              <defs>
+                <!-- Both arcs run left to right; only the sweep flag differs. A glyph's "up" is 90deg
+                     counter-clockwise from its path direction, so the top arc (sweep 1, over the top)
+                     stands its letters outward, and the bottom arc must go UNDER (sweep 0) to lean its
+                     letters inward — which is what keeps INTELLECTUAL DEZIGNS readable instead of
+                     upside down. -->
+                <path id="bhArcTop" d="M 26,100 A 74,74 0 0 1 174,100"/>
+                <path id="bhArcBot" d="M 26,100 A 74,74 0 0 0 174,100"/>
+              </defs>
+              <circle class="crest__edge" cx="100" cy="100" r="95"/>
+              <circle class="crest__band" cx="100" cy="100" r="88"/>
+              <circle class="crest__well" cx="100" cy="100" r="60"/>
+              <g class="crest__ring">
+                <text><textPath href="#bhArcTop" startOffset="50%" text-anchor="middle">BROWNHUB STUDIO</textPath></text>
+                <text><textPath href="#bhArcBot" startOffset="50%" text-anchor="middle">INTELLECTUAL DEZIGNS</textPath></text>
+              </g>
+            </svg>
+            <img class="crest__mark" src="images/logo.png" alt="" width="240" height="240" decoding="async">
+          </div>
           <div class="hero__card hero__card--1">Brand identity</div>
           <div class="hero__card hero__card--2">Print ready</div>
           <div class="hero__card hero__card--3">Logo design</div>

@@ -170,7 +170,8 @@ test("the pill is glass, and the blur never captures the language sheet", () => 
   assert.match(g, /backdrop-filter:blur\(\d+px\) saturate\(\d+%\)/, "Liquid Glass is blur plus saturation, never blur alone — an unsaturated blur reads grey");
   assert.match(g, /-webkit-backdrop-filter:blur\(\d+px\) saturate\(\d+%\)/, "the -webkit twin must be written, or Safari paints a flat tint with no blur at all");
   assert.equal((g.match(/linear-gradient/g) || []).length >= 2, true, "a specular top edge over an adaptive tint — one flat fill is a sticker, not glass");
-  assert.match(g, /box-shadow:inset 0 1px 0 rgba\(255,255,255,\.\d+\)/, "the lit hairline along the top edge is what makes a glass rim read as a rim");
+  assert.match(g, /box-shadow:[^}]*inset 0 1px 0 rgba\(255,255,255,\.\d+\)/, "the lit hairline along the top edge is what makes a glass rim read as a rim");
+  assert.match(g, /inset 0 0 1px 1px rgba\(255,255,255,\.\d+\)/, "and a hairline all the way round the edge, which is what the template's own rim is — one lit side alone reads as a highlight, not a wall");
   assert.ok(/rgba\(255,255,255,0\)/.test(g) || /transparent/.test(g), "the tint fades out, so the shell is translucent rather than opaque");
   has(/^html\.is-island \.nav__island\{[^}]*background:transparent/m, "the pill's own box stays clear: the blur is the fill");
   const glint = css.match(/html\.is-island \.nav__island::after\{[\s\S]*?\}/);
@@ -215,8 +216,10 @@ test("tools/islandnav.py's end state holds on every island document", () => {
       (h.split('<div class="nav__island">').length - 1 !== 1 ? "pill wrapper != 1" : "") ||
       (!/class="[^"]*\bis-island\b[^"]*"/.test(html) ? "no is-island on the root element" : "") ||
       (h.split('<li class="locale" id="locale"').length - 1 !== 1 ? "language item != 1" : "") ||
-      (!/<header class="site-header"[\s\S]*?<a\b[^>]*class="nav__logo"[^>]*>[\s\S]*?class="brand-name"[\s\S]*?<\/a>[\s\S]*?<\/header>/.test(h)
-        ? "the header's logo anchor does not carry the brand name" : "");
+      (!/<header class="site-header"[\s\S]*?<a\b[^>]*class="nav__logo"[^>]*>[\s\S]*?<\/a>/.test(h)
+        ? "the header's logo anchor disappeared" : "") ||
+      (/<header class="site-header"[\s\S]*?brand-name[\s\S]*?<\/header>/.test(h)
+        ? "the header still wears the wordmark" : "");
     if (bad) offenders.push(path.relative(root, f) + ": " + bad);
   }
   assert.deepEqual(offenders, [], "is-island arrives as markup: it is what makes --nav-h answer before the first frame, and a script that sets it is the bug this file exists to catch");
@@ -230,18 +233,30 @@ test("nexus-lab keeps the legacy nav, deliberately", () => {
   assert.ok(!/brand-name/.test(read(nx)), "it names itself; appending the studio brand read \"Nexus Lab BrownHub Studio\"");
 });
 
-/* ---------------------------------------------------------------- brand in markup --------- */
+/* ---------------------------------------------------------------- the mark wears itself ------- */
 
-test("the brand name is markup, not the late append that slid the pill", () => {
-  /* js/main.js:139 used to append the span at t≈550. On the old full-width band that was
-     invisible; inside a `width:max-content` pill a 157px span widens the pill and slides the
-     header — measured at 0.00685 of boot CLS on a slow desk load with no pointer involved. */
-  assert.ok(main.includes('document.querySelectorAll(".site-header .nav__logo:not(.nx-mark)")'),
-    "the runtime append must survive as the fallback for a page nobody ran islandnav on, and must stay scoped away from the Nexus mark");
-  assert.match(main, /if \(brand\.querySelector\("\.brand-name"\)\) return/,
-    "it must skip an anchor that already carries the name, or a regenerated page gets it twice");
-  const dupes = ISLAND.filter((f) => ((read(f).match(/class="brand-name"/g) || []).length) !== 1);
-  assert.deepEqual(dupes.map((f) => path.relative(root, f)), [], "exactly one brand name per island document");
+test("the header carries the mark alone — no wordmark in markup, no append at runtime", () => {
+  /* "remove the Name Brownhub Studio by it's side, let it just be the logo" (owner, 2026-12-22).
+     The name lived in two places, and both had to go or the next rebuild brings it back:
+     the span in 54 headers, and the t≈550 append in js/main.js that filled an anchor with none.
+     Inside a `width:max-content` pill that append was also a layout writer — it widened the island
+     and slid the header, measured at 0.00685 of boot CLS. tools/islandnav.py:brand() now strips
+     the span, so a regenerated page cannot grow it either. */
+  const worn = ISLAND.filter((f) => {
+    const head = (read(f).match(/<header class="site-header"[\s\S]*?<\/header>/) || [""])[0];
+    return /brand-name/.test(head);
+  });
+  assert.deepEqual(worn.map((f) => path.relative(root, f)), [],
+    "no island document puts the wordmark in its header");
+  assert.ok(!main.includes("brand-name"),
+    "js/main.js must not append a name to fill the anchor — that is the late layout writer");
+  assert.ok(!css.includes("brand-name"),
+    "and no stylesheet rung is left holding a span that no document paints");
+  const tool = readFileSync(path.join(root, "tools/islandnav.py"), "utf8");
+  assert.ok(!/BRAND\s*=/.test(tool),
+    "islandnav.py keeps no wordmark string it could write back into a header");
+  assert.ok(/the owner ruled the mark alone/.test(tool),
+    "the strip is stated in the tool that performs it, so a future reader knows it is a ruling and not a slip");
 });
 
 /* -------------------------------------------------------------------- the halo -------------

@@ -38,8 +38,9 @@ Four edits per document:
      has to be markup rather than a script: `html.is-island` answers `--nav-h` before the first
      frame, and a var that arrives after it is the exact bug
      tests/nav-boot-stability.test.mjs exists to catch.
-  4. the brand name goes into the header's logo anchor, where js/main.js has been putting it at
-     runtime. Inside a max-content pill that late append is a sideways slide of the whole header.
+  4. the wordmark comes OUT of the header's logo anchor. It was written in here (and appended by
+     js/main.js for anchors that had none) until the owner ruled "let it just be the logo"
+     (2026-12-22); inside a max-content pill that late append was a sideways slide of the header.
 
 Three input shapes are accepted and all end at the same output, which `check()` states once:
 the plain old header (band with a <div> locale, no pill), the same page with the pill wrapped and
@@ -66,8 +67,6 @@ ACTIONS = '<div class="nav__actions">'
 HTML_TAG = re.compile(r"<html\b[^>]*>")
 HEADER = re.compile(r'(<header class="site-header"[\s\S]*?</header>)')
 HEADER_OPEN = re.compile(r"^([ \t]*)<header class=\"site-header\">[ \t]*$", re.M)
-LOGO_ANCHOR = re.compile(r'(<a\b[^>]*class="nav__logo"[^>]*>)([\s\S]*?)(</a>)')
-BRAND = '<span class="brand-name" aria-hidden="true">BrownHub Studio</span>'
 # The band in either of its two historical forms: the old one, where the switcher was a <div>
 # beside an empty slot, and this one, where it is a <li> inside the slot.
 BAND = re.compile(
@@ -146,28 +145,27 @@ def place(h):
 
 
 def brand(h):
-    """The brand name goes in the markup, in the header's own logo anchor and nowhere else.
+    """The header's logo anchor carries the MARK and nothing else — by the owner's ruling.
 
-    js/main.js:139 appends this span at runtime and skips an anchor that already has one. On
-    the old full-width band that append was invisible; inside the island the pill is
-    `width:max-content` and centred, so a 157px span arriving at t≈550 widens the pill and
-    slides the whole header sideways — measured at 0.00685 of boot CLS on a slow desk load,
-    with no pointer involved. Markup is the fix, the same way the Luggage item is.
+    "remove the Name Brownhub Studio by it's side, let it just be the logo" (2026-12-22).
+    The wordmark used to be written in here (and appended by js/main.js:139 for anchors that
+    had none), because the pill is `width:max-content`: a span arriving at t≈550 widened the
+    island and slid the header sideways. Now the removal has to live in the generator too —
+    otherwise the next rebuild lifts the name straight back out of the donor header, the same
+    way the Luggage item and the `dir="auto"` guard were pinned here so a rebuild cannot lose
+    them.
 
-    Scoped to <header class="site-header"> because the footer carries the same anchor, and
-    main.js only writes into the header's.
+    Scoped to <header class="site-header">: the footer carries the same anchor, and the
+    footer's own brand copy is not this ruling's business.
     """
     head = HEADER.search(h)
     if not head:
         return None, "no <header class=\"site-header\">"
     block = head.group(1)
-    if "brand-name" in block:
-        return h, None
-    m = LOGO_ANCHOR.search(block)
-    if not m:
-        return None, "no logo anchor inside the header"
-    new_block = block[:m.end(2)] + BRAND + block[m.end(2):]
-    return h[:head.start(1)] + new_block + h[head.end(1):], None
+    stripped = re.sub(r"[ \t]*<span class=\"brand-name\"[^>]*>.*?</span>\n?", "", block)
+    if "brand-name" in stripped:
+        return None, "a brand-name survived the strip"
+    return h[:head.start(1)] + stripped + h[head.end(1):], None
 
 
 def add_class(h):
@@ -207,8 +205,10 @@ def check(new, h):
     if "is-island" not in HTML_TAG.search(new).group(0):
         return "no is-island on the root element"
     head = HEADER.search(new)
-    if not head or head.group(1).count("brand-name") != 1:
-        return "the header's logo anchor does not carry exactly one brand name"
+    if not head:
+        return "the header disappeared"
+    if "brand-name" in head.group(1):
+        return "the header still wears the brand wordmark — the owner ruled the mark alone"
     return None
 
 

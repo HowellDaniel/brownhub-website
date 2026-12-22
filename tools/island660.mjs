@@ -734,8 +734,7 @@ async function desk() {
 
 /* =============================================================== glass arm */
 /* The pill's own content is the obstacle here, not the backdrop. Folded at 1440 the island box is
-   447..993 and its children paint 465..983 — mark+wordmark 465..684 (the lockup keeps its wordmark:
-   css/style.css:140 pins .brand-name visible with !important), the clipped rail as a zero-width box at
+   447..993 and its children paint 465..983 — the mark, the clipped rail as a zero-width box at
    687, the tail 687..899, the actions 905..983 — so the widest child-free span inside the pill is the
    18px left gutter. Every crop that fits inside the pill therefore holds the pill's OWN type, and a
    backdrop-filter cannot touch its host element's content: sharpness over such a crop is dominated by
@@ -745,15 +744,18 @@ async function desk() {
    this layout can show the backdrop on its own, and the widest gap is reported as a fact rather than
    gated on.
 
-   And `> *` alone would not shut the wordmark: css/style.css:140 declares
-   `.site-header .brand-name{visibility:visible!important}`, which beats an inherited hide, so
+   And `> *` has to be enough on its own. It was not, once: css/style.css used to pin
+   `.site-header .brand-name{visibility:visible!important}`, which beat an inherited hide, so
    `html.is-island .nav__island{visibility:hidden}` — the obvious way to photograph "the page with no
    pill" — left "BrownHub Studio" painted in the crop. That arm read grad 8.47 / rgb 72,44,45 while a
    genuinely empty pill over the same rect read 0.69 / 49,21,23, which matched a control crop taken 44px
    BELOW the island where no arm can reach (0.61 / 48,20,22). The wordmark was the whole "structure".
-   Every arm here therefore names .brand-name explicitly, and the page is read two independent ways
-   (island erased vs pill painted-nothing) that must agree before any ratio is believed. */
-const SHUT = "html.is-island .nav__island>*,html.is-island .brand-name{visibility:hidden!important}";
+   The owner then took the wordmark off the header (2026-12-22) and the !important rung went with it, so
+   `>*` now reaches every child the pill paints — and tests/nav-boot-stability.test.mjs refuses a
+   header that still wears the wordmark, because one painted inside the crop would fake the structure
+   again. Every arm is read two independent ways (island erased vs pill painted-nothing) and the two
+   must agree before any ratio is believed. */
+const SHUT = "html.is-island .nav__island>*{visibility:hidden!important}";
 const NOBE = "html.is-island .nav__island::before{content:none!important}";
 const NOAF = "html.is-island .nav__island::after{content:none!important}";
 /* ERASE is the page alone. CLEAR is the page plus a pill that paints nothing at all — if the two

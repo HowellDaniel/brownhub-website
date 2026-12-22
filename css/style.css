@@ -135,14 +135,15 @@ body{-webkit-tap-highlight-color:rgba(var(--accent-rgb),.18)}
 @keyframes robot-spin{to{rotate:360deg}}
 @media (prefers-reduced-motion:reduce){.chat-widget__toggle,.chat-widget__toggle::before{animation:none}}
 
-/* ---- Nav brand wordmark ("BrownHub Studio") ---- */
+/* ---- Nav brand mark ---- */
+/* The wordmark came out by the owner's ruling of 2026-12-22 ("remove the Name Brownhub
+   Studio by it's side, let it just be the logo"), and with it the six `.brand-name`
+   rungs that existed only to keep that span painted. The anchor rules stay: the mark
+   still needs its flex box, and js/main.js no longer appends a name to fill it. */
 .site-header .nav__logo{display:inline-flex!important;align-items:center!important;gap:10px!important;white-space:nowrap!important;visibility:visible!important}
-.site-header .brand-name{display:inline-block!important;visibility:visible!important;color:var(--text)!important;font-size:1.35rem!important;font-weight:800!important;line-height:1!important;letter-spacing:.02em!important;white-space:nowrap!important}
-@media (max-width:900px){.site-header .brand-name{font-size:1.2rem!important}}
-@media (max-width:700px){.site-header .brand-name{font-size:1.05rem!important}}
-@media (max-width:430px){.site-header .nav__logo{gap:6px!important}.site-header .brand-name{font-size:.82rem!important}}
-@media (max-width:380px){.site-header .brand-name{font-size:.72rem!important}.site-header .lang-select{max-width:5.9rem!important;font-size:.68rem!important;padding:.25rem 1.25rem .25rem .4rem!important;margin-left:.35rem!important}.site-header .theme-toggle{width:34px!important;height:34px!important;margin-left:.35rem!important}}
-@media (max-width:340px){.site-header .brand-name{font-size:.62rem!important;letter-spacing:0!important}.site-header .lang-select{max-width:5.2rem!important}.site-header .nav__logo{gap:4px!important}}
+@media (max-width:430px){.site-header .nav__logo{gap:6px!important}}
+@media (max-width:380px){.site-header .lang-select{max-width:5.9rem!important;font-size:.68rem!important;padding:.25rem 1.25rem .25rem .4rem!important;margin-left:.35rem!important}.site-header .theme-toggle{width:34px!important;height:34px!important;margin-left:.35rem!important}}
+@media (max-width:340px){.site-header .lang-select{max-width:5.2rem!important}.site-header .nav__logo{gap:4px!important}}
 
 /* ---- Voicemail usability: bigger tap targets + guidance hints ---- */
 .chat-widget__mic{width:40px;height:40px}
@@ -229,13 +230,25 @@ a.voice-btn{display:inline-flex;align-items:center;justify-content:center;text-d
 /* Phones and tablets reclaim the hero artwork as a short band */
 @media (min-width:380px){
   /* the float keyframes drift up to 26px, so clip the band and keep anchors clear of its edges */
-  .hero__visual{ display:block; height: clamp(170px, 46vw, 320px); overflow:hidden }
+  /* The band grew from 46vw to 62vw for the seal: at 179px tall a centred badge large enough to
+     carry two arcs of block capitals (12 units of a 200-unit box = 8px at that size, unreadable)
+     cannot coexist with three ~100px labels in the same box — the rig measured every card reaching
+     0-56px of the centre against a type ring that ends at 63px. 62vw buys the radius without
+     touching the hero's own text, and the height is static CSS, so nothing shifts. */
+  .hero__visual{ display:block; height: clamp(250px, 80vw, 340px); overflow:hidden; --crest:62%;--crest-max:190px }
   .hero__grid{ gap: clamp(1.5rem, 5vw, 3rem) }
-  .hero__card{ font-size:.82rem; padding:.5rem .85rem }
+  .hero__card{ font-size:.78rem; padding:.42rem .7rem }
   .hero__orb{ width:150px; height:150px }
-  .hero__card--1{ top:24%; left:12% }
-  .hero__card--2{ top:46%; right:14% }
-  .hero__card--3{ bottom:16%; left:26% }
+  /* The trio moves to the band's corners so the seal owns its middle, and each box is inset 12px
+     because .hero__visual clips at overflow:hidden while the float keyframes travel 26px. The
+     numbers are the rig's, not taste: at 390px the band is 342x312, the badge is 193px (its type
+     ends at r=80), and a card at rest must therefore keep its inner corner ~107px from the centre
+     to stay clear at its own float extreme — which is what these three offsets measure. */
+  /* px, not %: the float travel is a fixed 26-28px, so an inset that scales with the band stops
+     being a guard on a 360px phone. Each inset is the card's own worst outward offset plus 4px. */
+  .hero__card--1{ top:28px; left:22px }
+  .hero__card--2{ top:32px; right:32px }
+  .hero__card--3{ bottom:18px; left:22px }
 }
 /* Tablet band: the 4-up and 3-up card rows fill the width instead of stacking */
 @media (min-width:481px) and (max-width:900px){
@@ -246,7 +259,14 @@ a.voice-btn{display:inline-flex;align-items:center;justify-content:center;text-d
 @media (min-width:901px){
   .hero{ display:flex; align-items:center; min-height: clamp(520px, 70vh, 820px) }
   .hero__grid{ gap: clamp(3rem, 4.5vw, 6.5rem) }
-  .hero__visual{ height: clamp(320px, 30vw, 620px) }
+  .hero__visual{ height: clamp(320px, 30vw, 620px); --crest:72%;--crest-max:250px }
+  /* Desk: the column is 540x432 at 1440, so a 250px seal leaves the corners wide open. The rig
+     measured these three boxes at 142-188px from the badge's centre against a type ring that ends
+     at 104px, and every inset is >= 13px so the 26px float travel never pulls a label through the
+     band's own clipping edge. */
+  .hero__card--1{ top:28px; left:22px }
+  .hero__card--2{ top:150px; right:28px }
+  .hero__card--3{ bottom:26px; left:24px }
   .hero__card{ font-size: clamp(.95rem, 1.05vw, 1.2rem); padding: clamp(.85rem, .9vw, 1.2rem) clamp(1.2rem, 1.3vw, 1.8rem) }
   .hero__orb{ width: clamp(220px, 24vw, 460px); height: clamp(220px, 24vw, 460px) }
   .card,.feature,.step,.product-card{ padding: clamp(1.6rem, 1.9vw, 2.4rem) }
@@ -6638,16 +6658,22 @@ html.is-island .site-header .nav{position:relative;height:84px;min-height:0;max-
    is a sibling in the box tree and paints behind the content. --- */
 html.is-island .nav__island{pointer-events:auto;position:absolute;top:16px;inset-inline:0;
   margin-inline:auto;width:max-content;max-width:calc(100vw - 26px);display:flex;align-items:center;height:52px;
-  padding:0 10px 0 18px;border-radius:999px;background:transparent;color:#f2e4de;--gx:50%;--gy:-60%}
-/* Apple's material is blur PLUS saturation — a bare blur averages the page behind it toward grey
-   whatever colour that page is, which is the difference between glass and frosted plastic. Two
-   gradients, not one fill: a specular edge of light along the top over an adaptive tint that
-   fades out before the bottom, and the lit hairline that makes a glass rim read as a rim rather
-   than as a sticker. The outer shadows are the depth the reference carries. */
+  padding:0 10px 0 18px;border-radius:999px;background:transparent;color:#fff;--gx:50%;--gy:-60%}
+/* The colour comes from the template the owner pointed at (dynamiclake.com/liquidglass), read off
+   its own pixels rather than from its prose: the nav island there is a flat neutral dark — #1c1c1c,
+   sampled 28,28,28 at four points across the pill — carrying #fff ink, and the liquid-glass chip on
+   that page is `background:#ffffff14` with `box-shadow:inset 0 0 1px 1px #ffffff40`. So: a neutral
+   dark body, an 8% white wash, and a 1px white hairline on all four edges.
+   Apple's material is blur PLUS saturation — a bare blur averages the page behind it toward grey
+   whatever colour that page is, which is the difference between glass and frosted plastic. The body
+   stays translucent (the owner's earlier ruling) but it no longer answers the page's own hue: the
+   warm tint it used to carry measured 65,21,25 over a 48,20,23 page — 17 levels of separation, and
+   in light mode the same gradient over a near-white page washed to a pale grey under #c9c9c9 ink.
+   The outer shadows are the depth the reference carries. */
 html.is-island .nav__island::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
-  background-image:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 44%),
-    linear-gradient(155deg,rgba(255,255,255,.1),rgba(18,8,9,0) 40%,rgba(18,8,9,.5));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.09),
+  background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%),
+    linear-gradient(160deg,rgba(255,255,255,.08),rgba(28,28,28,.74) 40%,rgba(28,28,28,.9));
+  box-shadow:inset 0 0 1px 1px rgba(255,255,255,.25),inset 0 1px 0 rgba(255,255,255,.2),
     0 18px 40px -20px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.42);
   -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 /* the part of Liquid Glass that is not a blur: the surface answers the pointer. js/nav.js writes
@@ -6657,12 +6683,6 @@ html.is-island .nav__island::before{content:"";position:absolute;inset:0;z-index
 html.is-island .nav__island::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;
   pointer-events:none;
   background:radial-gradient(11rem 6rem at var(--gx) var(--gy),rgba(255,255,255,.13),rgba(255,255,255,0) 66%)}
-html.is-island[data-theme="light"] .nav__island{color:#fff}
-html.is-island[data-theme="light"] .nav__island::before{
-  background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 44%),
-    linear-gradient(155deg,rgba(255,255,255,.14),rgba(38,16,15,0) 40%,rgba(38,16,15,.42));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.12),
-    0 18px 40px -22px rgba(38,16,15,.5),0 0 0 1px rgba(0,0,0,.1)}
 html.is-island .nav__logo{gap:.5rem;margin-inline-end:.15rem}
 
 /* =============================================================================
@@ -6922,3 +6942,47 @@ html.is-island[data-theme="light"] .nav__menu{background:#1c1c1c}
 /* RTL: the pill centres itself, so only the inline-start offsets needed logical
    properties — every margin/padding above is already inline-relative. */
 html.is-island[dir="rtl"] .nav__island{padding:0 18px 0 10px}
+
+/* =====================================================================
+   THE HOME SEAL — the studio's own crest, spinning in the hero's artwork
+   column, asked for on 2026-12-22: "enable my logo to be spinning with the
+   name brownhub studio and my slogan 'intellectual dezigns' all in block
+   letters on my home where those 3 objects are moving, like that of this
+   website own" (the-pass-studio/basalt-and-barley). The reference stands its
+   crest in the middle of the hero's second column; here that column is
+   .hero__visual, so the seal takes the centre and the three labels keep
+   drifting around it. Geometry is the reference's: a 200-unit box, the type
+   on r=74 arcs, the top arc drawn left-to-right and the bottom right-to-left
+   (that reversal is what keeps the lower line upright instead of inverted),
+   and a 60s turn for the ring. --crest is sized off the container's own
+   height because .hero__visual is the one box on this page that changes
+   height per breakpoint, and the band clips at overflow:hidden. --crest-max
+   keeps the badge from outgrowing its band on a tall desk column, and the
+   type rides r=74 of a 200-unit box, so the badge's own floor is a legibility
+   question, not a taste question: 12 units painted at 190px is 11.4px, and at
+   the band's old 179px height the seal could only reach 140px, which set the
+   name at 8px. tools/crest.mjs measures both edges of that trade.
+   ===================================================================== */
+.hero__crest{position:absolute;top:50%;left:50%;translate:-50% -50%;z-index:1;
+  height:min(var(--crest,78%),var(--crest-max,286px));aspect-ratio:1;width:auto;pointer-events:none}
+.crest{display:block;width:100%;height:100%;overflow:visible}
+.crest__edge,.crest__well{fill:none;stroke:var(--home-hair,rgba(255,255,255,.16));stroke-width:1.2}
+.crest__band{fill:none;stroke:var(--home-copper,#c98a4b);stroke-width:3.2;opacity:.9}
+.crest__well{stroke:var(--home-cyan,#59d6ff);stroke-width:1.6;stroke-dasharray:2 7;stroke-linecap:round;opacity:.75}
+/* Block letters, the site's own face — one brand face, never a new typeface for one badge. */
+.crest__ring{fill:#f2e4de;font-family:inherit;font-size:12px;font-weight:800;letter-spacing:3px}
+html[data-theme="light"] .crest__ring{fill:#2b1512}
+html[data-theme="light"] .crest__edge,html[data-theme="light"] .crest__well{stroke:rgba(38,16,15,.22)}
+html[data-theme="light"] .crest__well{stroke:var(--home-copper,#c98a4b)}
+.crest__mark{position:absolute;top:50%;left:50%;translate:-50% -50%;width:42%;height:auto}
+/* 12 units of a 200-unit box paints 11.4px on a 190px badge, which is the floor for a name set in
+   caps. Nudging to 13 with tighter tracking keeps both lines inside their arcs — the lower line
+   measured 195 units of a 232-unit half-circle, and a textPath silently drops what runs past the
+   path — while buying a full pixel of height. */
+@media (max-width:900px){.crest__ring{font-size:13px;letter-spacing:2px}}
+@media (prefers-reduced-motion:no-preference){
+  .crest__ring{animation:bh-crest-spin 60s linear infinite;transform-origin:100px 100px}
+  .crest__well{animation:bh-crest-spin 44s linear infinite reverse;transform-origin:100px 100px}
+}
+@keyframes bh-crest-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hero__crest,.crest__ring,.crest__well{animation:none}}

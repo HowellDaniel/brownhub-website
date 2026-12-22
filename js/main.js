@@ -134,19 +134,6 @@
   watchCounts(document);
   window.BROWNHUB_COUNT = { watch: watchCounts };
 
-  // Add the brand explicitly in the navigation so it remains visible even if
-  // the image has transparent space or the stylesheet has logo constraints.
-  // :not(.nx-mark) because nexus-lab's nav wears the Nexus mark and names itself in its
-  // own span; appending this brand to it read "Nexus Lab BrownHub Studio".
-  document.querySelectorAll(".site-header .nav__logo:not(.nx-mark)").forEach((brand) => {
-    if (brand.querySelector(".brand-name")) return;
-    const name = document.createElement("span");
-    name.className = "brand-name";
-    name.textContent = "BrownHub Studio";
-    name.setAttribute("aria-hidden", "true");
-    brand.appendChild(name);
-  });
-
   const contactForm = document.getElementById("contact-form");
   if (contactForm) {
     contactForm.autocomplete = "on";
