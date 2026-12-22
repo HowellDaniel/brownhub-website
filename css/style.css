@@ -6631,6 +6631,14 @@ html.is-island .topnav{max-height:var(--band-h);overflow:hidden;
   transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s,border-bottom-color .3s}
 html.is-island.js-nav .site-header.is-tail-merged .topnav{max-height:0;opacity:0;border-bottom-color:transparent}
 
+/* The language control came inside the <ul> when the pill took the main row, so .topnav__inner
+   has a SINGLE child and its `space-between` has nothing left to push apart: the ul shrinks to its
+   content and both items park at the inline start. The ul takes the free space and the account item
+   runs to the end of it, which is where the utility row put it before. `margin-inline-start` so
+   Arabic mirrors the split instead of pinning it to the physical right. */
+.topnav__links{flex:1 1 auto}
+.topnav__links .nav__util{margin-inline-start:auto}
+
 /* the band is gone from the header's own paint: no fill, no rule, no frost, and the two
    pseudo-layers that drew the legacy glass go with it. The band and the pill are the boxes. */
 html.is-island .site-header{background:none;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
