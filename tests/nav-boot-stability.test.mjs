@@ -185,7 +185,11 @@ test("the pill is glass, and the blur never captures the language sheet", () => 
   const body = g.slice(at, g.indexOf(";", at));
   const dark = [...body.matchAll(/rgba\([\d.]+,[\d.]+,[\d.]+,\.(\d+)\)/g)].map((m) => Number("0." + m[1]));
   assert.equal(dark.length, 2, "the glass body is a two-stop gradient top to bottom, so it can be lighter at the rim and deeper in the middle");
-  assert.ok(Math.max(...dark) <= 0.55, `the pill's body peaks at .${dark.join("/.")} — over .55 of a neutral dark and the page behind it stops counting. measured chroma was 6 of 255 at .74-.90`);
+  assert.ok(Math.max(...dark) <= 0.24, `the pill's body peaks at .${dark.join("/.")} — the owner's macOS Liquid Glass ruling of 2026-12-22 ("Let the Mac Os golden gate Liquid Glass and transparent effects apply on it") took the scrim down from the .42 ceiling it had shipped at; a body this heavy turns the pill back into a dark slab and the page behind it stops being what colours the glass (that was the .74-.90 state whose chroma measured 6 of 255)`);
+  const sat = Number((g.match(/backdrop-filter:blur\(\d+px\) saturate\((\d+)%\)/) || [])[1] || 0);
+  assert.ok(sat >= 200, `saturation is the anti-grey spine and it must stay lifted: an unsaturated blur reads grey no matter how clear the body is (found ${sat}%)`);
+  assert.match(g, /inset 0 0 \d+px rgba\(255,255,255,\./,
+    "the liquid bloom — Apple's material glows inward from its rim, and a hairline alone reads as a sticker edge, not a thickness");
   const light = css.match(/html\.is-island\[data-theme="light"\] \.nav__island::before\{([^}]*)\}/);
   assert.ok(light, "light mode has its own body: the strip behind the header is near-white there and the ink is white, so the same transmission would put #fff on #fff");
   const lit = [...light[1].matchAll(/rgba\([\d.]+,[\d.]+,[\d.]+,\.(\d+)\)/g)].map((m) => Number("0." + m[1]));
@@ -349,6 +353,48 @@ test("short at rest, long on hover: the clip is the resting state, not a scrolle
     "an open mega panel is a keyboard and click path out of the clip, so the rail has to spring open for it");
   has(/^html\.is-island\.js-nav \.nav__tail\{display:flex;align-items:center;gap:2px;list-style:none;margin:0;padding:0;flex:none\}$/m,
     "the merged items sit in their own list at the pill's tail, outside the rail — so the rail's clip never has to make room for them");
+});
+
+test("scrolled, the pill wears the mark alone: the tail and the controls fold with the rail", () => {
+  /* The owner's ruling of 2026-12-22: "When scrolling let the island just have the logo but when i
+     hover on it let it show everything." Asked whether Search and display mode hide too, he answered
+     "Only the logo — everything else on hover", so the resting state is three folded surfaces and not
+     one. Unlike the rail, the fold is keyed to `is-tail-merged`, which is the scrolled state: at the
+     top of the page the language item and My-request stand in their own band ("when it goes to the
+     home let the language and my request detach from it and stay at the top the way they where"),
+     while search and display mode have no other home at all — folding them there would strand them
+     until a pointer happened to find the glass. */
+  const SEL = "html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged .nav__island:not(:hover):not(:focus-within)";
+  const at = css.indexOf(SEL);
+  assert.ok(at > 0, "the merged resting rule exists");
+  const oneRule = css.slice(at, css.indexOf("}", at) + 1);
+  assert.ok(oneRule.includes(SEL + " .nav__tail,") && /\.nav__actions\{max-width:0;opacity:0;margin-inline-start:0\}$/.test(oneRule),
+    `both surfaces fold in one rule and the 6px lead between them goes with them — found: ${oneRule.replace(/\s+/g, " ").slice(0, 200)}`);
+  const around = mediaStack(at);
+  assert.ok(around.includes("(min-width:1200px)") && around.includes("(hover:hover)"),
+    `and it sits inside both gates like the rail's does — below 1200 the items live in the sheet, and a wide touchscreen has no hover to release a fold with (@media ${around.join(" / ") || "none"})`);
+
+  /* A clip that is not paired with a transition snaps. It also has to be the ≥1200 rule only: below
+     the boundary the tail is empty and the controls are the pill's whole content. */
+  const fold = css.indexOf("html.is-island .nav__tail,html.is-island .nav__actions{overflow:hidden;");
+  assert.ok(fold > 0, "the folded surfaces are clipped and eased, so the spring reads as the rail's does");
+  const foldBody = css.slice(fold, css.indexOf("}", fold) + 1);
+  assert.ok(/transition:max-width \.6s cubic-bezier\(\.3,1\.25,\.4,1\),opacity \.35s/.test(foldBody),
+    "same easing and duration as the rail, or the pill's parts arrive at three different speeds: " + foldBody.replace(/\s+/g, " "));
+  assert.ok(mediaStack(fold).includes("(min-width:1200px)"),
+    "the clip is gated to the desk regime, not written where a phone would take it too");
+
+  /* The hazard this fold introduces of its own: .theme-menu is absolutely positioned INSIDE
+     .nav__actions, so an overflow:hidden on that box cuts the display-mode sheet in half. The
+     language sheet survives the same clip only because it is fixed to the viewport. */
+  has(/^ {0,4}html\.is-island \.nav__actions:has\(\.theme\.is-open\)\{overflow:visible\}$/m,
+    "an open display-mode sheet stops the clip — it hangs off its own button, inside the box being folded away");
+  has(/^html\.is-island \.locale\.is-open \.locale__panel\{position:fixed/m,
+    "and the language sheet the folded tail holds stays fixed to the viewport, because a plain overflow ancestor would clip it");
+
+  const stray = css.split("\n").filter((l) => /\.nav__actions[^{]*\{[^}]*max-width:0/.test(l) && !l.includes("is-tail-merged"));
+  assert.equal(stray.length, 0,
+    "search and display mode fold ONLY while the band is merged — at the top of the page the pill is their one home: " + stray.join(" | "));
 });
 
 test("js/nav.js owns the three states and moves one list, not two items", () => {

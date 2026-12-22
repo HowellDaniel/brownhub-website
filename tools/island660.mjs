@@ -12,6 +12,13 @@
  *          switcher, and items that move while a copy stays is a duplicated one.
  *   "Let the island be short, but becomes long the way it is when hover"
  *       -> rail width at rest vs with the pointer on the pill.
+ *   "When scrolling let the island just have the logo but when i hover on it let it show everything"
+ *       -> (2026-12-22) the same resting read widened to all three surfaces the pill folds — rail,
+ *          merged tail, and the controls at its right end — and tied to the pill's own box. Plus the
+ *          keyboard path the fold is allowed to lean on: a focus landing on a folded control springs the
+ *          pill, and nav.js keeps the items there while it holds focus, so scrolling away is not
+ *          reaching them. At the top of the page the controls must stay painted — the fold is only for
+ *          the merged state, and there the pill is their only home.
  *   "make it transparent and add up the apple Liquid Glass effects"
  *       -> five constructed-stylesheet arms over the same patch of live artwork (page-erased,
  *          pill-paints-nothing, blur-only, as-shipped, as-shipped-minus-the-blur), each shot twice.
@@ -208,6 +215,16 @@ const PROBE = `(function(){
     tailDisp: tail?cs(tail).display+' w'+Math.round(tail.getBoundingClientRect().width):'-',
     slotNames: names(slot), tailNames: names(tail),
     pill: box(isl), pillH: isl?Math.round(isl.getBoundingClientRect().height):-1,
+    /* The owner's ruling of 2026-12-22 ("When scrolling let the island just have the logo") folds the
+       tail and the controls away with the rail, so a resting merged pill is the mark alone. Their
+       painted widths are the claim; pillW vs logoW is the tie — the pill declares 18px of leading and
+       10px of trailing padding, so a logo-only pill is the mark plus 28px, nothing else. */
+    tailW: tail?Math.round(tail.getBoundingClientRect().width):-1,
+    tailOp: tail?cs(tail).opacity+' '+cs(tail).overflow:'-',
+    actW: (function(){ var a=d.querySelector('.nav__actions'); return a?Math.round(a.getBoundingClientRect().width):-1; })(),
+    actOp: (function(){ var a=d.querySelector('.nav__actions'); return a?cs(a).opacity+' '+cs(a).overflow:'-'; })(),
+    logoW: (function(){ var l=d.querySelector('.logo-img'); return l?Math.round(l.getBoundingClientRect().width):-1; })(),
+    pillW: isl?Math.round(isl.getBoundingClientRect().width):-1,
     /* The phone sheet cap is written against --nav-h, which is only the sheets top edge if the pill
        paints exactly its declared min-height. These are the children that decide that height. */
     islKids: isl?Array.prototype.map.call(isl.children, function(e){ var r=e.getBoundingClientRect();
@@ -374,7 +391,7 @@ async function session(name, opt, body) {
      pill top 54 instead of 61 — an interpolating value wearing the clothes of a result. Sampling the
      painted boxes until three reads in a row are identical waits out whatever the engine is actually
      doing, and idle() afterwards confirms no transition object is left running. */
-  const SIG = 'var s=[".site-header",".topnav",".nav__island",".nav__menu",".nav__tail"],o=[];' +
+  const SIG = 'var s=[".site-header",".topnav",".nav__island",".nav__menu",".nav__tail",".nav__actions"],o=[];' +
     'for(var i=0;i<s.length;i++){var e=document.querySelector(s[i]);if(!e){o.push("-");continue;}' +
     'var r=e.getBoundingClientRect(),c=getComputedStyle(e);' +
     'o.push(Math.round(r.width)+","+Math.round(r.height)+","+Math.round(r.y)+","+Math.round(r.x)+","+c.maxWidth+","+c.maxHeight+","+c.opacity);}return o.join("|");';
@@ -518,6 +535,11 @@ async function desk() {
     chk(t0.navh === "129px", "boot --nav-h is the desk header", t0.navh + " vs painted " + t0.hdr);
     chk(same(t0.hdr, 129), "header box equals its boot --nav-h", t0.hdr + "px");
     chk(t0.railW < 40, "rail is collapsed at rest — the pill is short", t0.railW + "px, max " + t0.railMax);
+    /* Clause three of the owner's ruling of 2026-12-22: "when it goes to the home let the language and
+       my request detach from it and stay at the top the way they where". Up here search and display
+       mode are the only controls the pill holds, so they stay painted — the fold is the merged state's. */
+    chk(t0.actW >= 60, "at the top of the page the pill still carries its controls",
+      `actions=${t0.actW}px (${t0.actOp}), pill=${t0.pillW}px around a ${t0.logoW}px mark`);
     if (t0.errs.length) console.log("  page errors at boot: " + t0.errs.join(" ; "));
 
     /* The welcome card is a dialog with a backdrop over the header, so the nav is meant to be inert
@@ -558,6 +580,34 @@ async function desk() {
     chk(same(t1.hdr, 84), "the header box is the pill-only height once folded", t1.hdr + "px");
     chk(t1.tailDisp.startsWith("flex"), "the pill's tail is on screen", t1.tailDisp);
 
+    /* --- and untouched, the folded pill wears the mark alone ---
+       Clause one of the owner's ruling of 2026-12-22: "When scrolling let the island just have the
+       logo". The items are still IN the tail (t1.tail above), which is what makes this a fold and not a
+       removal: they come back on hover, and the next sub-arm shows a keyboard reaching them does too.
+       The pill's own box is the tie — it declares `padding:0 10px 0 18px`, so a logo-only pill is the
+       mark plus 28px, and anything wider is a surface the fold failed to gather. */
+    console.log("  resting merged pill:", JSON.stringify({ pillW: t1.pillW, logoW: t1.logoW, railW: t1.railW,
+      tailW: t1.tailW, tailOp: t1.tailOp, actW: t1.actW, actOp: t1.actOp, hovIsl: t1.hovIsl }));
+    chk(t1.tailW < 6 && t1.actW < 6, "scrolled and not touched, the tail and the controls fold to nothing",
+      `tail=${t1.tailW}px actions=${t1.actW}px (${t1.tailOp} / ${t1.actOp}) island:hover=${t1.hovIsl}`);
+    chk(t1.pillW <= t1.logoW + 34, "so the glass is the mark plus its own padding",
+      `pill=${t1.pillW}px around a ${t1.logoW}px mark`);
+    /* Reachability, not appearance: the fold is keyed to `:not(:focus-within)`, so a Tab that lands on a
+       folded control springs the pill before the visitor can be stranded behind it. focus() drives the
+       same cascade a Tab does. */
+    console.log("  focus a folded control:", await C.ev(`var b=document.querySelector('#nav-tail .locale__btn');
+      if(!b) return 'no-button-in-tail'; b.focus();
+      return 'active=' + String(document.activeElement.className).slice(0,24);`));
+    const s1f = await C.rest(); const t1f = await C.probe();
+    console.log("  merged, tail focused:", JSON.stringify({ merged: t1f.merged, tail: t1f.tail, tailW: t1f.tailW,
+      actW: t1f.actW, railW: t1f.railW, tailOp: t1f.tailOp }));
+    chk(s1f === true, "the focus spring finished its transitions before the read", "anims: " + t1f.anims);
+    chk(t1f.merged === true && t1f.tail >= 1, "focus holds the items in the pill instead of yanking them back",
+      `merged=${t1f.merged} tail=${t1f.tail}`);
+    chk(t1f.tailW > 40 && t1f.actW > 40, "a keyboard reaching the folded tail springs the whole pill open",
+      `tail=${t1f.tailW}px actions=${t1f.actW}px`);
+    await C.ev("document.activeElement.blur(); return 1;"); await C.rest();
+
     /* --- pointer into the header: the band stands again, with its items ---
        The point is the HEADER centre, not the folded pill's: entering the header is what separates
        them, so by the time the cursor is on the nav the pill has already slid down 45px and its old
@@ -594,6 +644,11 @@ async function desk() {
     console.log("  pointer on the pill @600:", JSON.stringify({ hovIsl: t2b.hovIsl, hovHdr: t2b.hovHdr, gx: t2b.gx, railW: t2b.railW, railMax: t2b.railMax, railOp: t2b.railOp, railFit: t2b.railFit, pill: t2b.pill, hdr: t2b.hdr }));
     chk(sprung(t2b), "the pill springs long on hover", t2b.railW + "px painted of " + t2b.railFit + " (cap " + t2b.railMax + ", opacity " + t2b.railOp + ", island:hover=" + t2b.hovIsl + ", " + t2b.sheetRows.length + " links)");
     chk(t2b.merged === false, "and the band stays separated while the pointer is on the glass", "merged=" + t2b.merged);
+    /* Clause two: "when i hover on it let it show everything". The pointer entering the pill passes
+       through the header first, which separates the band, so "everything" is the composite — the sprung
+       rail here, the band's items in the arm above, and the controls back at the pill's right end. */
+    chk(t2b.actW >= 60, "the controls are painted again under the pointer",
+      `actions=${t2b.actW}px (${t2b.actOp}), pill=${t2b.pillW}px`);
     /* Same proof the Arabic arm uses, read while the pointer is still on the glass: the English pair
        reads scroll==client partly because LTR does not count overflow on that side, so the row boxes
        have to be checked directly. rowProof() deletes the closed panels for the second reading. */
@@ -618,17 +673,27 @@ async function desk() {
     /* --- the language switcher, in both of its homes ---
        The folded tail is a state you READ, not one you click: moving the cursor onto the nav is what
        separates the band, so the item is always back in the band before the pointer reaches it. The
-       gate therefore proves the geometry while folded (the chip is painted inside the pill, which is
-       what a scrolling visitor sees) and then follows the real path — pointer in, chip in the band,
-       click there — because a click aimed at the folded coordinates lands on empty glass by
-       construction, not by defect. */
+       2026-12-22 ruling ("When scrolling let the island just have the logo") changed what a scrolling
+       visitor sees while folded — the mark alone — so the old "the chip paints inside the pill" gate
+       now reads the fold: the chip's rect still reports 108px of layout the clip does not paint, the
+       items stay in the pill's own tail list, and the painted-inside proof moves to the sprung pill
+       below, reached the way a keyboard reaches it. focus, not the pointer: focusin sets apart, but the
+       move refuses while the focused element sits in the list, so the band keeps its folded class and
+       :focus-within springs the pill instead of separating anything. */
     await C.goto(600); const s5 = await C.rest();
     const t5 = await C.probe();
-    const inPill = t5.locBtn && t5.pill && t5.locBtn.x >= t5.pill.x && t5.locBtn.x + t5.locBtn.w <= t5.pill.x + t5.pill.w
-      && t5.locBtn.y >= t5.pill.y && t5.locBtn.y + t5.locBtn.h <= t5.pill.y + t5.pill.h;
-    chk(t5.tail >= 1 && inPill, "while folded the switcher paints inside the pill",
-      `tail=${t5.tail} chip=${JSON.stringify(t5.locBtn)} pill=${JSON.stringify(t5.pill)}`);
+    chk(t5.tail >= 1 && t5.tailW < 6, "while folded the switcher is gathered into the pill's tail and clipped away",
+      `tail=${t5.tail} item(s), tailW=${t5.tailW}px, rail=${t5.railW}px, actions=${t5.actW}px`);
     chk(t5.slot === 0, "and there is no second copy left up in the band", "slot=" + t5.slot);
+    console.log("  focus a folded chip:", await C.ev("var b=document.querySelector('#nav-tail .locale__btn'); if(!b) return 'no-chip'; b.focus(); return 'active=' + String(document.activeElement.className).slice(0,20);"));
+    const s5f = await C.rest();
+    const t5f = await C.probe();
+    const inPill = t5f.locBtn && t5f.pill && t5f.locBtn.x >= t5f.pill.x && t5f.locBtn.x + t5f.locBtn.w <= t5f.pill.x + t5f.pill.w
+      && t5f.locBtn.y >= t5f.pill.y && t5f.locBtn.y + t5f.locBtn.h <= t5f.pill.y + t5f.pill.h;
+    chk(s5f === true && t5f.merged === true && t5f.tail >= 1 && inPill,
+      "and once the keyboard springs the pill the chip paints inside it again",
+      `settled=${s5f} merged=${t5f.merged} tail=${t5f.tail} chip=${JSON.stringify(t5f.locBtn)} pill=${JSON.stringify(t5f.pill)}`);
+    await C.ev("document.activeElement.blur(); return 1"); await C.rest();
     {
       const hp2 = await C.at(".site-header");
       await C.move(hp2.x, hp2.y); await C.rest();
@@ -777,6 +842,17 @@ async function glass() {
   console.log("\n===== GLASS — does the backdrop actually composite behind the pill? =====");
   await session("glass", { w: 1440, h: 900, dark: true, settle: 2000 }, async (C) => {
     console.log("  modal:", await C.dismiss());
+    /* The 2026-12-22 ruling ("When scrolling let the island just have the logo") made the resting pill
+       62px of mark, which is narrower than the 120px interior this survey needs — so the glass is
+       graded the way a visitor grades it: with the pointer PARKED on the glass, where :hover springs
+       the rail and holds the pill wide at every scroll depth. The pointer never moves again in this
+       arm, so every crop below is read in the same state; a y where the engine reports the pill not
+       hovered is a y whose glass is not the glass being judged, and is skipped rather than averaged in. */
+    await C.goto(0); await C.rest();
+    const pc0 = await C.at(".nav__island");
+    await C.move(pc0.x, pc0.y); await C.rest();
+    const p0 = await C.probe();
+    chk(p0.hovIsl === true, "the pointer is parked on the glass before the survey", `island:hover=${p0.hovIsl} pill=${p0.pill && p0.pill.w}px`);
     /* Survey for the scroll position where the bare page inside the pill's box is busiest, measured
        with the ERASE arm: an instrument that cannot see structure cannot report that a blur smoothed
        it. The gap figure is read before any arm goes on, because SHUT makes the children compute
@@ -786,6 +862,7 @@ async function glass() {
       await C.goto(y); await sleep(1000);
       const p = await C.probe();
       if (!p.pill || p.pill.h < 30) continue;
+      if (p.hovIsl !== true) continue;
       const gap = await C.ev(GAPJS);
       /* inside the rounded caps (radius 999 => the ends are semicircles of h/2) and clear of the inset
          hairline, so what is sampled is the glass field, not its edge treatment */
@@ -795,7 +872,7 @@ async function glass() {
       await C.setArm(ERASE);
       const s = stats(await C.shot(), ...crop);
       await C.disarm();
-      console.log(`  y=${String(y).padStart(4)} pill ${p.pill.w}x${p.pill.h}@${p.pill.x},${p.pill.y} bare ${gap} crop ${crop[2] - crop[0]}x${crop[3] - crop[1]} page grad=${s.grad} chroma=${s.chroma} rgb=${s.rgb}`);
+      console.log(`  y=${String(y).padStart(4)} pill ${p.pill.w}x${p.pill.h}@${p.pill.x},${p.pill.y} hov=${p.hovIsl} bare ${gap} crop ${crop[2] - crop[0]}x${crop[3] - crop[1]} page grad=${s.grad} chroma=${s.chroma} rgb=${s.rgb}`);
       if (!best || s.grad > best.s.grad) best = { y, p, crop, s, gap };
     }
     if (!best) { chk(false, "found the pill over live artwork to sample", "no arm gave a usable crop"); return; }

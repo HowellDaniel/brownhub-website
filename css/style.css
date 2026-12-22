@@ -6658,31 +6658,37 @@ html.is-island .site-header .nav{position:relative;height:84px;min-height:0;max-
 html.is-island .nav__island{pointer-events:auto;position:absolute;top:16px;inset-inline:0;
   margin-inline:auto;width:max-content;max-width:calc(100vw - 26px);display:flex;align-items:center;height:52px;
   padding:0 10px 0 18px;border-radius:999px;background:transparent;color:#fff;--gx:50%;--gy:-60%}
-/* The colour, by the owner's ruling of 2026-12-22: "Fix the island colour and let it have the apple
-   liquid glass effects TRANSPARENT". The previous reading of dynamiclake.com/liquidglass — a flat
-   neutral body at 74-90% alpha — was the arithmetic of a sticker, not a glass: a near-opaque grey
-   panel passes so little of the page through it that its composited chroma (max−min RGB) is whatever
-   its own tint is, and #1c1c1c has none. So the body is now the LEAST opaque layer in the stack and
-   the page's own warm brown is what colours the pill.
-   Order matters and the engine fixes it: `backdrop-filter` acts on the BACKDROP, so saturate() lifts
-   the page's hue before the body and the specular wash land on top of it. Blur is deliberately not
-   large — 18px keeps the artwork's colour and movement legible, which is the "transparent" he asked
-   for, while saturation at 200% keeps that colour from averaging back toward grey.
-   The rim is Apple's material rather than a border: a lit hairline on all four edges plus a brighter
-   top edge and a faint bottom return, so the glass has thickness. The outer shadow is depth only —
-   the heavy dark ring the previous build carried was itself reading as a solid outline. */
+/* The colour, by two owner rulings of 2026-12-22: "Fix the island colour and let it have the apple
+   liquid glass effects TRANSPARENT", then "Let the Mac Os golden gate Liquid Glass and transparent
+   effects apply on it" — the macOS 26 material, not a dark slab wearing a gradient. The first reading
+   (dynamiclake.com/liquidglass) had a flat neutral body at 74-90% alpha, the arithmetic of a sticker:
+   a near-opaque panel passes so little of the page through that its composited chroma (max−min RGB)
+   is whatever its own tint is, and #1c1c1c has none. The second ruling took the warm scrim down to a
+   third of that (13%→22% over the page), which is what makes the glass read TRANSPARENT: the page's
+   own warm brown and copper are what colour the pill, the body only keeps white ink legible over
+   bright artwork.
+   Order matters and the engine fixes it: `backdrop-filter` acts on the BACKDROP, so saturate(220%)
+   lifts the page's hue before the body and the specular washes land on top of it. Blur is deliberately
+   not large — 18px keeps the artwork's colour and movement legible — while saturation above 200% keeps
+   that colour from averaging back toward grey, and brightness(1.08) is the glass's own lift.
+   The rim is Apple's material rather than a border: a lit hairline on all four edges, a brighter
+   top edge and a faint bottom return, and the inward bloom (inset 0 0 24px) that gives the shell
+   thickness — a hairline alone reads as a sticker edge. The outer shadow is depth only. */
 html.is-island .nav__island::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
-  background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 46%),
-    linear-gradient(148deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 32%,rgba(255,255,255,0) 58%),
-    linear-gradient(180deg,rgba(38,31,29,.26),rgba(19,16,16,.42));
-  box-shadow:inset 0 0 1px 1px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.38),
-    inset 0 -1px 0 rgba(255,255,255,.13),0 16px 34px -18px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.2);
-  -webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.05);backdrop-filter:blur(18px) saturate(200%) brightness(1.05)}
+  background-image:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0) 42%),
+    linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 55%),
+    radial-gradient(120% 90% at 50% 118%,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),
+    linear-gradient(180deg,rgba(38,31,29,.13),rgba(19,16,16,.22));
+  box-shadow:inset 0 0 1px 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.5),
+    inset 0 -1px 0 rgba(255,255,255,.16),inset 0 0 24px rgba(255,255,255,.09),
+    0 16px 34px -18px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.2);
+  -webkit-backdrop-filter:blur(18px) saturate(220%) brightness(1.08);backdrop-filter:blur(18px) saturate(220%) brightness(1.08)}
 /* Light mode keeps the glass but not the same transmission: the strip behind the header is
-   near-white there, and the pill's ink is white. Same material, a deeper body, so #fff links stay
-   readable — the blur/saturation pair is untouched, which is what makes it still read as glass. */
-html.is-island[data-theme="light"] .nav__island::before{background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 46%),
-    linear-gradient(148deg,rgba(255,255,255,.12),rgba(255,255,255,.04) 32%,rgba(255,255,255,0) 58%),
+   near-white there, and the pill's ink is white. Same material — the same specular stack and bloom,
+   the same blur/saturate/brightness — over a deeper body, so #fff links stay readable. */
+html.is-island[data-theme="light"] .nav__island::before{background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 42%),
+    linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.05) 30%,rgba(255,255,255,0) 55%),
+    radial-gradient(120% 90% at 50% 118%,rgba(255,255,255,.13),rgba(255,255,255,0) 55%),
     linear-gradient(180deg,rgba(30,25,24,.52),rgba(18,15,15,.66))}
 /* the part of Liquid Glass that is not a blur: the surface answers the pointer. js/nav.js writes
    --gx/--gy against the pill's own box — js/main.js writes them against the header, which is
@@ -6802,6 +6808,11 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
 @media (min-width:1200px){
   html.is-island .nav__menu{max-width:830px;overflow:hidden;
     transition:max-width .6s cubic-bezier(.3,1.25,.4,1),opacity .35s}
+  /* The folded tail and the controls are clipped and eased by the same rule as the rail, so the pill
+     gathers its parts at one speed. The clip is safe for the language sheet because that sheet is
+     fixed to the viewport; the display-mode sheet is not, so it gets its own escape below. */
+  html.is-island .nav__tail,html.is-island .nav__actions{overflow:hidden;
+    transition:max-width .6s cubic-bezier(.3,1.25,.4,1),opacity .35s}
   /* the resting shape, and only where a pointer can actually release it: on a wide touchscreen
      with no hover the clip would have nothing to undo it and the nav would simply be gone.
      Ruled by the owner on 2026-12-22: "Let the island be short, but becomes long the way it is
@@ -6810,12 +6821,31 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
   @media (hover:hover){
     html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0;opacity:0;margin-inline-start:0}
     html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__caret{opacity:0}
+    /* The second half of the same owner's ruling, 2026-12-22: "When scrolling let the island just
+       have the logo but when i hover on it let it show everything." Asked whether the two controls at
+       the right end hide as well, he answered "Only the logo — everything else on hover", so the
+       folded state is the mark alone. Unlike the rail this one IS keyed to `is-tail-merged`, the
+       scrolled state: up at the top of a page the language item and My-request stand in their own band
+       ("let the language and my request detach from it and stay at the top the way they where"), but
+       search and display mode have no other home — folding them there would leave a desk visitor
+       without either until a pointer found the glass. While merged they are folded yet still focused,
+       and a collapsed control that takes focus answers `:focus-within` on the pill and springs open,
+       which is the same keyboard path the rail already relies on. `html:not(.is-searching)` is the one
+       escape this needs: js/search.js builds its field outside the pill and moves focus into it, so an
+       open search would fold away the very button that closes it. */
+    html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged .nav__island:not(:hover):not(:focus-within) .nav__tail,
+    html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged .nav__island:not(:hover):not(:focus-within) .nav__actions{max-width:0;opacity:0;margin-inline-start:0}
   }
   /* An open About panel is a child of the rail the clip belongs to, and the mega panel is only
      useful while its own row is legible: both stop the clip while they are out — an opacity-0
      rail is the containing block for anything fixed sitting inside it. The language item is not
      here any more: it left the rail, and its panel is fixed to the viewport. */
   html.is-island .nav__menu:has(.nav__item--drop.is-open){overflow:visible}
+  /* The display-mode sheet is the one panel that hangs from the folded controls: .theme-menu is
+     absolutely positioned inside .nav__actions, so the clip that gathers them away would cut it
+     in half. It opens from a click, and a click keeps the button focused in Chrome but not in
+     Safari, so a pointer that wanders off the glass can leave the sheet needing this on its own. */
+  html.is-island .nav__actions:has(.theme.is-open){overflow:visible}
   html.is-island .site-header.is-mega-open .nav__menu{max-width:830px;opacity:1}
   /* the panel hangs as its own island under the About item */
   html.is-island .nav__drop{position:absolute;top:calc(100% + 12px);inset-inline-start:50%;
