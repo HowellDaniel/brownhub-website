@@ -715,12 +715,66 @@ function findBands(P, disc) {
     throw new Error("head zone right of split x" + splitX + " is only " + ((100 * zRed) / Math.max(1, zInk)).toFixed(0) +
       "% strong-red (" + zRed + "/" + zInk + ") — not the red head");
 
+  /* crown: the old letters' overshoot, which no row census can see. flatT is the flat CAP line,
+     but round letters lean above it by a row or two, and those rows fail both floors the walk
+     uses — thr is a magnitude test (a crown carries ~20 px against a band peak in the hundreds)
+     and rows[] needs alpha > 128 (the lean's top row peaks at 102). A wipe keyed to flatT
+     therefore leaves a copper tip printed in the gap above the new wording: 25x2 px at x278-302
+     y732-733 on the 1024 lockup, 14x1 at x138-151 y366 on the 512, both found by connected
+     component, not by row counts. So ask the artwork instead of the histogram: flood up from the
+     band's own first row through anything with coverage, and whatever it reaches is the band.
+     Red is refused — the monogram's strokes run down through these rows and are not wording —
+     and the climb is capped at a few percent of the band height so a mis-seeded flood cannot
+     eat the mark. */
+  const climb = Math.max(3, Math.round(0.05 * (b1b - flatT + 1)));
+  const cL = Math.max(0, capsL - 2);
+  const cR = Math.min(w - 1, capsR + 2);
+  const topRow = Math.max(rows[0].y, flatT - climb);
+  const paintedAt = (x, y) => { const j = (y * w + x) * 4; return d[j + 3] > 0 && !isRed(d[j], d[j + 1]); };
+  const seen = new Uint8Array((flatT - topRow + 1) * w);
+  const at = (x, y) => (y - topRow) * w + x;
+  const stack = [];
+  const seedRuns = [];
+  for (let x = cL; x <= cR; x++) {
+    if (!paintedAt(x, flatT)) continue;
+    seen[at(x, flatT)] = 1; stack.push([x, flatT]);
+    const last = seedRuns.length ? seedRuns[seedRuns.length - 1] : null;
+    if (last && last[1] === x - 1) last[1] = x; else seedRuns.push([x, x]);
+  }
+  /* Containment is what keeps the flood honest: an overshoot always sits over the letter it
+     overshoots, so a pixel the walk reaches that no cap-line run covers is not the band's crown
+     but whatever the artwork holds above it — the monogram on a tight lockup. Recording only
+     contained pixels makes the erase conservative; a crown that cannot be proven stays put and the
+     census below reports the strip it left dirty instead of the tool quietly eating the mark. */
+  const overLetter = (x) => seedRuns.some((r) => x >= r[0] - 1 && x <= r[1] + 1);
+  const crownSet = [];
+  let crownDrop = 0;
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (y < flatT) { if (overLetter(x)) crownSet.push([x, y]); else crownDrop++; }
+    for (const [qx, qy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (qx < cL || qx > cR || qy < topRow || qy > flatT) continue;
+      const i = at(qx, qy);
+      if (seen[i]) continue;
+      seen[i] = 1;
+      if (paintedAt(qx, qy)) stack.push([qx, qy]);
+    }
+  }
+  crownSet.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+  const crown = [];
+  for (const [x, y] of crownSet) {
+    const last = crown.length ? crown[crown.length - 1] : null;
+    if (last && last[0] === y && last[2] === x - 1) last[2] = x; else crown.push([y, x, x]);
+  }
+  const crownTop = crown.length ? crown[0][0] : flatT;
+
   const bands = [
     { t: flatT, b: b1b, l: capsL, r: capsR, h: b1b - flatT + 1, w: capsW },
     { t: b2.t, b: b2.b, l: b2.l, r: b2.r, h: b2.b - b2.t + 1, w: b2.r - b2.l + 1 },
   ];
   const flat = { flatT, capsBot, b1b, peak, thr: Math.round(thr), capsL, capsR, zoneL: Math.round(zoneL),
-    zoneTop, headT, headLeft, prevRight, splitX, redNeed, b2warm: Number(b2warm.toFixed(2)) };
+    zoneTop, headT, headLeft, prevRight, splitX, redNeed, climb, crownTop, crown, crownDrop,
+    b2warm: Number(b2warm.toFixed(2)) };
   return { bands, runs: bands.map((r) => ({ ...r })), flat };
 }
 
@@ -872,6 +926,31 @@ window.render = async (name, geo, opt) => {
       }
     }
   }
+  /* The overshoot crown sits ABOVE clearTop, so neither wipe loop reaches it. Take it out here:
+     for a clear plate the heal owns every row right of the split, so the crown pass stays left of
+     it; a disc has no heal, so its crown is taken on both sides. */
+  const cXhi = rect ? F.splitX - 1 : w - 1;
+  let crownPx = 0;
+  for (const [cy, x0, x1] of F.crown) {
+    if (x1 < 0 || x0 > cXhi) continue;
+    const dy = cy - geo.disc.cy;
+    for (let x = Math.max(0, x0); x <= Math.min(cXhi, x1); x++) {
+      if (!inPlate(x - geo.disc.cx, dy)) continue;
+      wipe(x, cy); crownPx++;
+    }
+  }
+  /* Counted here, before the new wording is drawn, because afterwards a legitimate overshoot of
+     the NEW letters is indistinguishable from a leftover of the old: this is the strip the erase
+     owns, and ink surviving it means the flood under-reached or the erase was bounded away. */
+  let crownLeft = 0;
+  for (let y = Math.max(0, clearTop - F.climb); y < clearTop; y++) {
+    const dy = y - geo.disc.cy;
+    for (let x = 0; x <= cXhi; x++) {
+      if (!inPlate(x - geo.disc.cx, dy)) continue;
+      const j = (y * w + x) * 4;
+      if (id.data[j + 3] >= 40 && !(id.data[j] > 225 && id.data[j + 1] > 225 && id.data[j + 2] > 215)) crownLeft++;
+    }
+  }
   ctx.putImageData(id, 0, 0);
   if (headHeal) headHeal.gate = headGate(id, P, df, mk, F.splitX, w - 1, headHeal.healTop, clearTop);
 
@@ -918,6 +997,7 @@ window.render = async (name, geo, opt) => {
   const e2 = drawTracked(L2, s2, ${TRACK2}, axis, base2, () => css(l2col));
   ctx.putImageData(ctx.getImageData(0, 0, w, h), 0, 0); // settle
   return { dataUrl: cv.toDataURL("image/png"), clearTop, clearBot, headT: F.headT, splitX: F.splitX,
+    crownTop: F.crownTop, climb: F.climb, crownRows: F.crown, crownPx, crownLeft, crownDrop: F.crownDrop,
     axis: Math.round(axis), headHeal,
     s1: Math.round(s1 * 10) / 10, s2: Math.round(s2 * 10) / 10, e1, e2 };
 };
@@ -1047,8 +1127,8 @@ await withChrome(async (ev) => {
        the alpha census below is what holds it to that declaration. */
     const zoneTop = out.headHeal ? Math.min(out.headHeal.healTop, out.headHeal.rim.top) : out.headT;
     const above = changed(0, zoneTop, 0, oldP.w);                    // nothing above the heal moves
-    const kept = changed(zoneTop, out.clearTop, 0, out.splitX);      // the monogram's fade left of the split stays
-    const head = changed(zoneTop, out.clearTop, out.splitX, oldP.w); // the head zone the heal owns
+    const kept = changed(zoneTop, out.crownTop, 0, out.splitX);      // the monogram's fade left of the split stays
+    const head = changed(zoneTop, out.crownTop, out.splitX, oldP.w); // the head zone the heal owns
     const band = changed(out.clearTop, out.clearBot + 1, 0, oldP.w); // the wording bands
     const below = changed(out.clearBot + 1, oldP.h, 0, oldP.w);      // nothing below the tagline moves
     let spill = 0;
@@ -1098,6 +1178,29 @@ await withChrome(async (ev) => {
         if (Math.min(oldP.data[i], oldP.data[i + 1], oldP.data[i + 2]) < 232) rimDamage++;
       }
     }
+    /* The crown is the one leftover no row census can see: it is the old letters' overshoot, a row
+       or two ABOVE the cap line the wipe was keyed to, carrying too little ink to trip a magnitude
+       floor and too little alpha to trip a census floor — which is why it survived the last two
+       builds and printed as a dash above the wordmark. So the finished strip is counted from the
+       written file, and the count is deliberately keyed to the flood's climb cap rather than to the
+       rows the flood named, so a flood that found nothing in a crown-bearing artwork fails here
+       instead of reporting a strip it never looked at. `stray` is the other half: the same window
+       measured for anything the heal touched that it had no warrant to touch. A wipe on a clear
+       plate moves alpha alone, which the RGB diff cannot see, so "touched" is tested on both. */
+    let stripInk = 0, stripMax = 0, stray = 0;
+    const flood = new Set();
+    for (const [cy, x0, x1] of out.crownRows || []) for (let x = x0; x <= x1; x++) flood.add(cy * oldP.w + x);
+    const stripX = rc ? out.splitX : oldP.w;
+    for (let y = Math.max(0, out.clearTop - out.climb); y < out.clearTop; y++) for (let x = 0; x < stripX; x++) {
+      const i = (y * oldP.w + x) * oldP.ch, j = (y * newP.w + x) * newP.ch;
+      const al = newP.ch === 4 ? newP.data[j + 3] : 255;
+      if (al >= 40 && !(newP.data[j] > 225 && newP.data[j + 1] > 225 && newP.data[j + 2] > 215)) {
+        stripInk++; if (al > stripMax) stripMax = al;
+      }
+      const dd = Math.max(Math.abs(oldP.data[i] - newP.data[j]), Math.abs(oldP.data[i + 1] - newP.data[j + 1]), Math.abs(oldP.data[i + 2] - newP.data[j + 2]));
+      const aDiff = oldP.ch === 4 && newP.ch === 4 && oldP.data[i + 3] !== newP.data[j + 3];
+      if ((dd > 2 || aDiff) && !flood.has(y * oldP.w + x)) stray++;
+    }
     /* The heal answers for itself: the donor must agree with the mark it is asked to restore, and
        the zone it owns must end up holding nothing but the leg's own brown. offBrown is the old B's
        blends, white is the halo, red is the letter that used to sit there, missInk is a leg cut
@@ -1109,10 +1212,14 @@ await withChrome(async (ev) => {
     const healBad = !!hg && (hh.iou < DONOR_IOU || hg.offBrown > 0 || hg.flatOff > 0 || hg.white > 0 ||
       hg.red > 0 || hg.missInk > 0 || hg.softStray > 0 || whiteFile > 0 || softPaleFile > 0);
     const bad = above.n > 0 || kept.n > 0 || spill > 0 || band.n < 1 || below.n > 0 || redNew < 1 ||
-      healBad || rimDamage > 0 || (rimChecked && rimGone !== out.headHeal.rim.n);
+      healBad || rimDamage > 0 || (rimChecked && rimGone !== out.headHeal.rim.n) ||
+      stripInk > 0 || stray > 0 || out.crownLeft > 0;
     console.log(`   assert: above ${above.n} (max d${above.maxd}) | kept-left ${kept.n} | head-zone ${head.n} px changed | in-band ${band.n} (max d${band.maxd})` +
       ` | below ${below.n} | spill outside ${rc ? "footprint" : "disc"} ${spill} | red px in line1 ${redNew}` +
       ` | opaque white in file ${whiteFile} | soft pale in file ${softPaleFile}` +
+      ` | crown rows ${out.crownTop}-${out.clearTop - 1} of a ${out.climb}-row climb, wiped ${out.crownPx}` +
+      ` (unproven ${out.crownDrop}) | ink in strip after draw ${stripInk}${stripInk ? " max alpha " + stripMax : ""}` +
+      ` ink before draw ${out.crownLeft} | touched but unflooded ${stray}` +
       ` | sizes s1=${out.s1} s2=${out.s2} axis=${out.axis} extents ${JSON.stringify(out.e1)}/${JSON.stringify(out.e2)}` +
       (bad ? "  << FAIL" : ""));
     if (hh) {
