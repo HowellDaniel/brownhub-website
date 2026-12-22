@@ -270,7 +270,7 @@
       // depth, so "images/…" resolves to /blog/images/… on a journal page.
       var code = doc.createElement("img");
       code.className = "install__qr";
-      code.src = "/images/qr-app.png?v=3";
+      code.src = "/images/qr-app.png?v=4";
       code.width = 104;
       code.height = 104;
       code.alt = tr("QR code linking to the BrownHub Studio app");

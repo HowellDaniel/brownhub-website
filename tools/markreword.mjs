@@ -929,12 +929,20 @@ window.render = async (name, geo, opt) => {
   /* The overshoot crown sits ABOVE clearTop, so neither wipe loop reaches it. Take it out here:
      for a clear plate the heal owns every row right of the split, so the crown pass stays left of
      it; a disc has no heal, so its crown is taken on both sides. */
+  /* The crown window belongs to a different owner on each plate kind. On a clear plate the heal
+     owns everything right of the split, so this pass takes the left. On a disc there is no heal and
+     the loop above already clears headT..flatT-1 right of the split, while LEFT of the split those
+     rows hold the monogram's own fade, which phase 1 deliberately spares. Taking a disc's crown on
+     both sides clipped the monogram's bottom blend rows and then reported its surviving red bowl as
+     leftover dirt, because on an opaque plate the flood seeds every column and containment protects
+     nothing but strong red. So: one side per pass, and the census below counts only what is owned. */
+  const cXlo = rect ? 0 : F.splitX;
   const cXhi = rect ? F.splitX - 1 : w - 1;
   let crownPx = 0;
   for (const [cy, x0, x1] of F.crown) {
-    if (x1 < 0 || x0 > cXhi) continue;
+    if (x1 < cXlo || x0 > cXhi) continue;
     const dy = cy - geo.disc.cy;
-    for (let x = Math.max(0, x0); x <= Math.min(cXhi, x1); x++) {
+    for (let x = Math.max(cXlo, x0); x <= Math.min(cXhi, x1); x++) {
       if (!inPlate(x - geo.disc.cx, dy)) continue;
       wipe(x, cy); crownPx++;
     }
@@ -945,7 +953,7 @@ window.render = async (name, geo, opt) => {
   let crownLeft = 0;
   for (let y = Math.max(0, clearTop - F.climb); y < clearTop; y++) {
     const dy = y - geo.disc.cy;
-    for (let x = 0; x <= cXhi; x++) {
+    for (let x = cXlo; x <= cXhi; x++) {
       if (!inPlate(x - geo.disc.cx, dy)) continue;
       const j = (y * w + x) * 4;
       if (id.data[j + 3] >= 40 && !(id.data[j] > 225 && id.data[j + 1] > 225 && id.data[j + 2] > 215)) crownLeft++;
@@ -1187,19 +1195,39 @@ await withChrome(async (ev) => {
        instead of reporting a strip it never looked at. `stray` is the other half: the same window
        measured for anything the heal touched that it had no warrant to touch. A wipe on a clear
        plate moves alpha alone, which the RGB diff cannot see, so "touched" is tested on both. */
-    let stripInk = 0, stripMax = 0, stray = 0;
+    let stripInk = 0, stripMax = 0, stray = 0, headWiped = 0;
     const flood = new Set();
     for (const [cy, x0, x1] of out.crownRows || []) for (let x = x0; x <= x1; x++) flood.add(cy * oldP.w + x);
     const stripX = rc ? out.splitX : oldP.w;
+    /* The survivor count answers for the strip this pass OWNS, not for every column the window
+       crosses: right of the split sits the oversized head, left of it the monogram's fade, which
+       phase 1 exists to spare. Reading the full width on a disc reported the monogram's own red bowl
+       as leftover crown — 24, 12 and 10 surviving pixels on the three tight icons — and said nothing
+       about the fade the flood clipped on the wider three. That clipping is what `stray` catches
+       instead, now that the crown pass has no warrant left of the split on a disc. */
+    const sXlo = rc ? 0 : out.splitX;
+    /* Right of the split a disc has no heal, so its phase-2 wipe — the loop that takes the old
+       oversized red head out of the rows above the cap line — owns the crown rows too, and it
+       repaints only INKISH pixels with the plate's own fill. Membership in the flood's run list is
+       the wrong warrant out there: the run list is built from the wording's cap-line columns, which
+       stop at the head. So the warrant is content instead — the pixel must have been the old
+       accent's RED (a red blend keeps g and b within a few of each other while the monogram's brown
+       separates them by ~60) and must have arrived as plate white. Brown loss or a non-white
+       replacement stays a stray. */
+    const REDDISH = (r, g, b) => r > 150 && r - g > 40 && Math.abs(g - b) <= 24;
     for (let y = Math.max(0, out.clearTop - out.climb); y < out.clearTop; y++) for (let x = 0; x < stripX; x++) {
       const i = (y * oldP.w + x) * oldP.ch, j = (y * newP.w + x) * newP.ch;
       const al = newP.ch === 4 ? newP.data[j + 3] : 255;
-      if (al >= 40 && !(newP.data[j] > 225 && newP.data[j + 1] > 225 && newP.data[j + 2] > 215)) {
+      if (x >= sXlo && al >= 40 && !(newP.data[j] > 225 && newP.data[j + 1] > 225 && newP.data[j + 2] > 215)) {
         stripInk++; if (al > stripMax) stripMax = al;
       }
       const dd = Math.max(Math.abs(oldP.data[i] - newP.data[j]), Math.abs(oldP.data[i + 1] - newP.data[j + 1]), Math.abs(oldP.data[i + 2] - newP.data[j + 2]));
       const aDiff = oldP.ch === 4 && newP.ch === 4 && oldP.data[i + 3] !== newP.data[j + 3];
-      if ((dd > 2 || aDiff) && !flood.has(y * oldP.w + x)) stray++;
+      if (!(dd > 2 || aDiff) || flood.has(y * oldP.w + x)) continue;
+      const pale = newP.data[j] > 225 && newP.data[j + 1] > 225 && newP.data[j + 2] > 215;
+      if (!rc && x >= out.splitX && pale &&
+        REDDISH(oldP.data[i], oldP.data[i + 1], oldP.data[i + 2])) headWiped++;
+      else stray++;
     }
     /* The heal answers for itself: the donor must agree with the mark it is asked to restore, and
        the zone it owns must end up holding nothing but the leg's own brown. offBrown is the old B's
@@ -1220,6 +1248,7 @@ await withChrome(async (ev) => {
       ` | crown rows ${out.crownTop}-${out.clearTop - 1} of a ${out.climb}-row climb, wiped ${out.crownPx}` +
       ` (unproven ${out.crownDrop}) | ink in strip after draw ${stripInk}${stripInk ? " max alpha " + stripMax : ""}` +
       ` ink before draw ${out.crownLeft} | touched but unflooded ${stray}` +
+      (headWiped ? ` | head-wipe warrant ${headWiped}` : "") +
       ` | sizes s1=${out.s1} s2=${out.s2} axis=${out.axis} extents ${JSON.stringify(out.e1)}/${JSON.stringify(out.e2)}` +
       (bad ? "  << FAIL" : ""));
     if (hh) {
