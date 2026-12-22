@@ -174,6 +174,22 @@ test("the pill is glass, and the blur never captures the language sheet", () => 
   assert.match(g, /inset 0 0 1px 1px rgba\(255,255,255,\.\d+\)/, "and a hairline all the way round the edge, which is what the template's own rim is — one lit side alone reads as a highlight, not a wall");
   assert.ok(/rgba\(255,255,255,0\)/.test(g) || /transparent/.test(g), "the tint fades out, so the shell is translucent rather than opaque");
   has(/^html\.is-island \.nav__island\{[^}]*background:transparent/m, "the pill's own box stays clear: the blur is the fill");
+  /* "TRANSPARENT" is the owner's word, and it is a number, not a mood. A body above ~.55 passes so
+     little of the page through that the panel's composited chroma is just its own grey — which is
+     the state he rejected twice. The body is the LAST gradient (the two before it are white specular
+     washes), so its alphas are the ones that decide whether any colour survives. Sliced from the
+     last `linear-gradient(` rather than matched, because `[^)]*` stops at the first closing paren of
+     the first `rgba(...)` and a truncated fragment reads as one alpha — which made this assert on
+     nothing at all until it was pointed at the real declaration. */
+  const at = g.lastIndexOf("linear-gradient(");
+  const body = g.slice(at, g.indexOf(";", at));
+  const dark = [...body.matchAll(/rgba\([\d.]+,[\d.]+,[\d.]+,\.(\d+)\)/g)].map((m) => Number("0." + m[1]));
+  assert.equal(dark.length, 2, "the glass body is a two-stop gradient top to bottom, so it can be lighter at the rim and deeper in the middle");
+  assert.ok(Math.max(...dark) <= 0.55, `the pill's body peaks at .${dark.join("/.")} — over .55 of a neutral dark and the page behind it stops counting. measured chroma was 6 of 255 at .74-.90`);
+  const light = css.match(/html\.is-island\[data-theme="light"\] \.nav__island::before\{([^}]*)\}/);
+  assert.ok(light, "light mode has its own body: the strip behind the header is near-white there and the ink is white, so the same transmission would put #fff on #fff");
+  const lit = [...light[1].matchAll(/rgba\([\d.]+,[\d.]+,[\d.]+,\.(\d+)\)/g)].map((m) => Number("0." + m[1]));
+  assert.ok(Math.max(...lit) > Math.max(...dark), "the light-mode body stays deeper than the dark one, and the material (blur + saturate) stays shared");
   const glint = css.match(/html\.is-island \.nav__island::after\{[\s\S]*?\}/);
   assert.ok(glint, "a second layer tracks the pointer, which is the part of Liquid Glass that is not a blur");
   assert.match(glint[0], /var\(--gx\)/, "it reads --gx/--gy, written per-pill by js/nav.js so the highlight lands under the cursor");
@@ -229,7 +245,7 @@ test("nexus-lab keeps the legacy nav, deliberately", () => {
   const nx = path.join(root, "nexus-lab.html");
   assert.ok(!/is-island/.test(read(nx)), "nexus-lab wears the Nexus mark and its own header — the island layer must not reach it, which is why islandnav.py leaves a document with no utility band alone");
   assert.ok(!/class="topnav"/.test(read(nx)), "and it has no band to fold, so nothing on the page can consume the legacy --nav-h sum");
-  assert.ok(/class="nav__logo nx-mark"/.test(read(nx)), "the nx-mark class is what keeps the BrownHub halo off another brand's mark");
+  assert.ok(/class="nav__logo nx-mark"/.test(read(nx)), "the class names which mark this anchor is — the retired halo used it as its exclusion, and a BrownHub-only header decoration needs the same handle");
   assert.ok(!/brand-name/.test(read(nx)), "it names itself; appending the studio brand read \"Nexus Lab BrownHub Studio\"");
 });
 
@@ -259,77 +275,57 @@ test("the header carries the mark alone — no wordmark in markup, no append at 
     "the strip is stated in the tool that performs it, so a future reader knows it is a ruling and not a slip");
 });
 
-/* -------------------------------------------------------------------- the halo -------------
- * The Safari engine was checked with tools/webkitmark.swift over a tools/webkitfixture.py copy of
- * the built page (dark, 1440 and 390, plus nexus-lab). It parses and paints the whole layer: the
- * ring resolves to 46px around a 32px mark concentric to 0/0, `border:1px dashed`, the conic edge,
- * the radial mask and three drop-shadow blooms in the dark accent. Two harness traps, both of which
- * read as a broken page and are not: the local proxy rewrites the http scheme so WebKit calls a
- * same-directory stylesheet cross-origin (the fixture inlines it), and a windowless process is never
- * marked visible, so the page clock is frozen — `getAnimations({pseudo:"::before"})` returns 0 and
- * every animated transform reads identity. Motion there was proved by driving the same @keyframes to
- * a known time (60.0deg at 10s of 60s) and by pixel-diffing the ring band between 0deg and 18deg.
+/* ---------------------------------------------------------------- the ring came off ---------
+ * "remove the spinning ring" (owner, 2026-12-22). The dashed neon halo, the conic arc that travelled
+ * it, the 60s keyframe that turned them, and `--logo-mark` — whose only consumer was `--mark-ring` on
+ * those two pseudos — were deleted together, and the mark's own sizes were left exactly where they
+ * were. What is easy to lose here is that the layer was CSS-only: nothing downstream reads it, so a
+ * rebuild of style.css can grow the halo back with no other symptom anywhere on the site. That is why
+ * the gate below asserts ABSENCE rather than behaviour.
+ *
+ * The Safari leg that used to prove the halo — tools/webkitmark.swift over a tools/webkitfixture.py
+ * copy of the built page — was retired with it. Its two harness truths survive where they are needed:
+ * a local proxy rewrites the http scheme so WebKit calls a same-directory stylesheet cross-origin
+ * (inline it), and a windowless process is never marked visible so its clock sits at currentTime:0
+ * while playState still reports "running" (freeze the animation and SEEK it). Both are recorded in
+ * the header of tools/crestwk.swift, which needs them for the hero crest.
  */
 
-test("the mark's halo spins like the reference and stops on reduce", () => {
-  has(/@keyframes bh-mark-spin\{to\{transform:rotate\(360deg\)\}\}/, "the ring turns about its own centre, so the keyframe is a bare rotation");
-  has(/animation:bh-mark-spin 60s linear infinite/, "60s linear is the reference's own rate — eased or fast, a circle of dashes reads as a loading spinner, not a seal");
-  has(/\.site-header \.nav__logo:not\(\.nx-mark\)::before,\.site-header \.nav__logo:not\(\.nx-mark\)::after\{animation:none\}/,
-    "both pseudos must stop on reduce, the same way the nav's other motion does");
-  const both = (css.match(/\.site-header \.nav__logo:not\(\.nx-mark\)::(?:before|after)/g) || []).length;
-  assert.ok(both >= 6, `the halo is the shared geometry pair plus the stroke, the leading edge and the reduce rule (${both} pseudo selectors found)`);
+test("the island's mark wears no ring", () => {
+  const pseudos = css.match(/\.nav__logo[^{,]*::(?:before|after)/g) || [];
+  assert.deepEqual(pseudos, [],
+    `nothing may hang off the logo anchor as a pseudo-element (found: ${pseudos.join(", ") || "none"}) — that was the halo`);
+  for (const dead of ["bh-mark-spin", "--mark-ring", "--logo-mark", "border:1px dashed"]) {
+    assert.ok(!css.includes(dead),
+      `${dead} went out with the ring. A keyframe or custom property nothing reads is how the next edit ` +
+      `concludes the halo is still wanted and leaves it in place`);
+  }
 });
 
-test("the halo never takes part in layout", () => {
-  /* Two hard constraints, both measured: an in-flow ring changes the pill's max-content width,
-     and `left:` instead of the logical property strands it in RTL. */
-  const block = css.slice(css.indexOf("@keyframes bh-mark-spin"));
-  const shared = block.slice(0, block.indexOf("60s linear infinite}"));
-  assert.ok(/position:absolute/.test(shared), "position:absolute: the pill is width:max-content and the nav writes --nav-h, so an in-flow ring moves the whole page's rhythm");
-  assert.ok(/pointer-events:none/.test(shared), "pointer-events:none: the ring hangs 7px past the mark on every side, over the first link");
-  assert.ok(/inset-inline-start:calc\(\(var\(--logo-mark\) - var\(--mark-ring\)\)\/2\)/.test(shared),
-    "inset-inline-start, not left: the pill is flex and a physical left leaves the ring circling empty space in Arabic");
-  assert.ok(/top:50%;margin-top:calc\(var\(--mark-ring\) \/ -2\)/.test(shared), "centred on the mark's own box, not on the anchor's");
-});
-
-test("the ring is sized by the same declaration that sizes the mark", () => {
-  /* --logo-mark rides the rule that sets .logo-img height. A ring keyed to a constant drifts the
-     moment a later breakpoint resizes the mark, which is how the desk/phone/sheet sizes differ. */
-  has(/--mark-ring:calc\(var\(--logo-mark\) \+ 14px\)/, "the ring sits 7px off the mark on every side");
-  has(/^html\.is-island \.site-header \.logo-img\{height:32px\}$/m, "island desk mark is 32px");
-  has(/^html\.is-island \.site-header \.nav__logo\{--logo-mark:32px\}$/m, "so the desk ring is keyed to 32px");
-  has(/@media \(max-width:1199px\)\{[\s\S]*?html\.is-island \.site-header \.logo-img\{height:28px\}\n\s*html\.is-island \.site-header \.nav__logo\{--logo-mark:28px\}/,
-    "the drawer rung must resize both together, in this order, inside its own media query");
-  const marks = new Set((css.match(/--logo-mark:(\d+)px/g) || []).map((s) => s.match(/(\d+)px/)[1]));
+test("taking the ring off did not move the mark", () => {
+  /* The ring was sized off the mark, never the reverse: each rung states its own .logo-img height and
+     those numbers are what the pill's 52/50px box was fitted to. A "cleanup" that drops one of these
+     shrinks the logo silently, because nothing else sets it. */
+  has(/^html\.is-island \.site-header \.logo-img\{height:32px\}$/m, "the island desk mark is still 32px");
+  has(/@media \(max-width:1199px\)\{[\s\S]*?html\.is-island \.site-header \.logo-img\{height:28px\}/,
+    "the drawer rung still keeps its own 28px mark");
   const heights = new Set((css.match(/logo-img\{height:(\d+)px/g) || []).map((s) => s.match(/(\d+)px/)[1]));
-  assert.deepEqual([...marks].filter((m) => !heights.has(m)), [],
-    `every --logo-mark must have a .logo-img height beside it (${[...marks].join("/")} vs ${[...heights].join("/")})`);
+  assert.ok(heights.has("32") && heights.has("28"),
+    `the mark's rungs survived the edit (${[...heights].sort().join("/")})`);
 });
 
-test("the neon follows the brand tokens so a display-mode change moves it", () => {
-  /* Neon is a near-white core with a coloured halo, never one flat colour: three blooms of
-     widening radius and falling alpha on the stroke, and a conic leading edge on the second ring. */
-  const from = css.indexOf("border:1px dashed");
-  const stroke = css.slice(from, css.indexOf("}", from) + 1);
-  const afterAt = css.indexOf("background:conic-gradient(from 0deg");
-  const edge = css.slice(afterAt, css.indexOf("}", afterAt) + 1);
-  assert.ok(from > 0, "the dashed stroke is the ring the owner asked for");
-  assert.match(stroke, /^border:1px dashed rgba\(var\(--accent-rgb\),\.85\)/,
-    "the dashes themselves carry the accent, so both palettes show light rather than one frozen brand red");
-  assert.equal((stroke.match(/drop-shadow\(0 0 /g) || []).length, 3, "three blooms of widening radius and falling alpha — a single shadow reads as a smudge, not light");
-  assert.ok(/rgba\(var\(--accent-2-rgb\)/.test(stroke), "the widest bloom is copper, so the glow belongs to the brand and not to a stock cyan");
-  assert.equal((edge.match(/drop-shadow\(0 0 /g) || []).length, 2, "the leading edge carries its own two blooms");
-  assert.match(edge, /conic-gradient\(from 0deg,[\s\S]*?rgba\(255,250,244,1\)/,
-    "the sweep ends in a near-white head — that is what makes the rotation legible at 60s a turn");
-  assert.match(edge, /-webkit-mask:radial-gradient\(closest-side,transparent calc\(100% - 3px\),#000 calc\(100% - 3px\)\)/,
-    "the conic is masked to a 3px annulus, or it paints a disc over the mark");
-});
-
-test("only the BrownHub mark gets a halo", () => {
-  const offenders = (css.match(/[^,{}\n]*\.nav__logo(?!\.nx-mark)[^{,]*::(?:before|after)/g) || [])
-    .filter((s) => !/:not\(\.nx-mark\)/.test(s));
-  assert.deepEqual(offenders, [], "every halo selector must exclude the other brand's mark: nexus-lab's nav wears the Nexus hexagon, and a BrownHub ring there puts a second brand face on another page");
-  assert.ok(rule(".site-header .nav__logo:not(.nx-mark)").length >= 4, "the halo layer is written against the scoped selector");
+test("the hero crest still spins — the ring's removal does not reach it", () => {
+  /* Two different objects shared a word. He asked for the seal in Home's artwork column on the same
+     day he took the halo off the nav mark, so a sweep that deleted `bh-crest-spin` alongside
+     `bh-mark-spin` would remove the thing he wants while keeping the thing he does not. */
+  has(/@keyframes bh-crest-spin\{to\{transform:rotate\(360deg\)\}\}/, "the crest keeps its own keyframe");
+  has(/\.crest__ring\{animation:bh-crest-spin \d+s linear infinite/, "the ring of TYPE still turns");
+  has(/\.crest__well\{animation:bh-crest-spin \d+s linear infinite reverse/, "and the dotted well turns against it");
+  has(/@media \(prefers-reduced-motion:reduce\)\{\.hero__crest,\.crest__ring,\.crest__well\{animation:none\}\}/,
+    "reduce still stops all three");
+  const stack = mediaStack(css.indexOf(".crest__ring{animation:bh-crest-spin"));
+  assert.ok(stack.some((c) => c === "(prefers-reduced-motion:no-preference)"),
+    `the crest spin sits inside its own no-preference gate (${JSON.stringify(stack)})`);
 });
 
 test("short at rest, long on hover: the clip is the resting state, not a scrolled one", () => {

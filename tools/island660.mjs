@@ -31,11 +31,11 @@
  *   the island has to survive the two axes the design was never drawn against
  *       -> --arms=rtl runs the machine on ?lang=ar and checks what a logical-property mistake looks
  *          like: the pill's inline padding flipped, no two children colliding, the rail's DOM order
- *          painting right-to-left, the language sheet centred by the inline axis rather than by
- *          `left`, and the seal's NEON PIXELS concentric with the mark (a pseudo-element has no
- *          getBoundingClientRect, so the ring is located from the brightest pixels of its annulus).
+ *          painting right-to-left, and the language sheet centred by the inline axis rather than by
+ *          `left`.
  *       -> --arms=reduce emulates prefers-reduced-motion and checks the opposite failure: the
- *          motion gone (seal animation-name:none, every island transition off) while the MACHINE and
+ *          motion gone (every island transition off, and no pseudo-element on the mark — the owner
+ *          took its ring off on 2026-12-22, so reduce must not be what hides it) while the MACHINE and
  *          the glass stay — the fold, the separation, and the full-width spring all still happen, and
  *          backdrop-filter is still compositing.
  *
@@ -139,34 +139,6 @@ function pngPixels(buf) {
     prev = cur;
   }
   return { w, h, ch, data: out };
-}
-
-/** Where did two shots differ, in polar terms about a centre? Used for the seal: the mark's own art is
- *  brighter than the ring drawn around it (measured: the logo reads lum ~251 at r<=13 while the seal
- *  glows ~40-90), so an argmax walk outward finds the ART on every spoke and says nothing about the
- *  ring. Diffing the build against the same build with the seal's pseudo-elements removed changes only
- *  pixels the seal paints, and grouping those by angle and radius says both how much of the circle is
- *  drawn and whether it is drawn at the radius the sheet claims. */
-function ringDiff(a, b, cx, cy, rLo, rHi, need) {
-  if (a.w !== b.w || a.h !== b.h) throw new Error("size mismatch: cannot diff two shots of a moving page");
-  const sectors = new Array(need).fill(0);
-  let changed = 0, sumR = 0, maxD = 0;
-  const x0 = Math.max(0, Math.floor(cx - rHi)), x1 = Math.min(a.w - 1, Math.ceil(cx + rHi));
-  const y0 = Math.max(0, Math.floor(cy - rHi)), y1 = Math.min(a.h - 1, Math.ceil(cy + rHi));
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const i = (y * a.w + x) * a.ch, j = (y * b.w + x) * b.ch;
-      const p = Math.abs(a.data[i] - b.data[j]) + Math.abs(a.data[i + 1] - b.data[j + 1]) + Math.abs(a.data[i + 2] - b.data[j + 2]);
-      if (p > maxD) maxD = p;
-      if (p <= 18) continue;
-      const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
-      if (r < rLo || r > rHi) continue;
-      changed++; sumR += r;
-      let th = Math.atan2(dy, dx) * 180 / Math.PI; if (th < 0) th += 360;
-      sectors[Math.min(need - 1, Math.floor(th / (360 / need)))]= 1;
-    }
-  }
-  return { changed, lit: sectors.filter(Boolean).length, of: need, meanR: changed ? +(sumR / changed).toFixed(1) : 0, maxD };
 }
 
 /** mean |right|+|down| gradient, mean per-pixel chroma (max-min channel), mean RGB over a rect.
@@ -715,15 +687,19 @@ async function desk() {
       chk(m2.megaHidden === "true", "and closes when the pointer leaves", "aria-hidden=" + m2.megaHidden);
     } else chk(false, "found the Services item in the rail", JSON.stringify(t7.svcs));
 
-    /* --- the neon seal keeps turning (the halo must not regress) --- */
-    const spin = await C.ev(`var m=document.querySelector('.nav__logo');
-      var a=getComputedStyle(m,'::after'), b=getComputedStyle(m,'::before');
-      var pick=(a.animationName&&a.animationName!=='none')?a:((b.animationName&&b.animationName!=='none')?b:a);
-      return JSON.stringify({name:pick.animationName,dur:pick.animationDuration,iter:pick.animationIterationCount,
-        t1:pick.transform,t2:getComputedStyle(m,'::after').transform})`);
-    console.log("  mark seal:", spin);
-    const seal = JSON.parse(spin);
-    chk(seal.name && seal.name !== "none", "the logo keeps its seal animation", `${seal.name} ${seal.dur} ${seal.iter}`);
+    /* --- the mark wears nothing, and the crest that replaced it still turns ---
+       The nav halo came off by the owner's ruling of 2026-12-22 ("remove the spinning ring"); the
+       hero crest keeps its spin. Both are read here because the two share a word and only one of them
+       is wanted, and a generated pseudo-element on .nav__logo IS the ring coming back. */
+    const mark = await C.ev(`var m=document.querySelector('.nav__logo');
+      var c=document.querySelector('.crest__ring');
+      return JSON.stringify({before:getComputedStyle(m,'::before').content,after:getComputedStyle(m,'::after').content,
+        crest:c?getComputedStyle(c).animationName:'no crest on this page'})`);
+    console.log("  mark pseudos / crest:", mark);
+    const mk = JSON.parse(mark);
+    chk(mk.before === "none" && mk.after === "none", "the island's logo carries no pseudo-element ring",
+      `content ${mk.before} / ${mk.after}`);
+    chk(mk.crest === "bh-crest-spin", "and the hero seal he asked for is still turning", mk.crest);
     await C.move(20, 870); await sleep(300);
     await C.goto(0); await C.move(20, 870); await sleep(900);
     const m3 = await C.probe();
@@ -1095,10 +1071,11 @@ async function foldcls() {
    property question, and a logical property that Blink resolves the wrong way looks perfect in LTR and
    broken in Arabic. This arm is the desk machine read from the other end of the line.
 
-   The ring is the one number a computed style cannot settle on its own — getComputedStyle on a pseudo
-   gives the specified inset, not the box it lands in next to a resized mark — so the ring's position is
-   also proven from the rendered pixels: the neon core is the brightest thing within a window around the
-   mark, and if the circle were off the mark, its centroid would be too. */
+   Until 2026-12-22 this arm also proved the mark's halo concentric from rendered pixels, because
+   getComputedStyle on a pseudo gives the specified inset rather than the box it lands in beside a
+   resized mark. The owner took that ring off ("remove the spinning ring"), so what is checked in its
+   place is that nothing is generated there at all in Arabic — a rule that only shows up under
+   `dir=rtl` is exactly the kind a plain LTR read misses. */
 const RTLJS = `var R={},d=document,de=d.documentElement;
 R.dir=de.dir||'-'; R.lang=de.lang||'-'; R.isl=de.classList.contains('is-island');
 R.viewport=innerWidth+'x'+innerHeight;
@@ -1116,9 +1093,7 @@ var hits=[]; for(var i=0;i<vis.length;i++)for(var j=i+1;j<vis.length;j++){
 R.overlaps=hits;
 var logo=d.querySelector('.nav__logo'), img=logo.querySelector('.logo-img'), mr=img.getBoundingClientRect();
 R.mark=Math.round(mr.x)+','+Math.round(mr.y)+' '+Math.round(mr.width)+'x'+Math.round(mr.height);
-var pc=getComputedStyle(logo,'::before');
-R.ring={inset_inline_start:pc.insetInlineStart,left:pc.left,right:pc.right,width:pc.width,height:pc.height};
-R.ring_var=getComputedStyle(logo).getPropertyValue('--logo-mark').trim();
+R.ring=[getComputedStyle(logo,'::before').content,getComputedStyle(logo,'::after').content];
 var links=[].slice.call(d.querySelectorAll('#nav-menu > li')).filter(function(a){return a.getBoundingClientRect().width>0;});
 R.links=links.map(function(a){var r=a.getBoundingClientRect();return (a.textContent||'').trim().replace(/\\s+/g,' ').slice(0,12)+'@'+Math.round(r.x);});
 R.link_order='';
@@ -1185,53 +1160,22 @@ async function rtl() {
     console.log("  children:", r.kids.join("  "), "| overlaps:", JSON.stringify(r.overlaps));
     chk(r.overlaps.length === 0, "no two painted children of the pill collide", JSON.stringify(r.kids));
 
-    /* --- the seal, proven two independent ways.
-       (a) GEOMETRY from the engine's own resolved values: Blink reports the physical `left`/`right`
-           that `inset-inline-start` became, so combined with the mark's rect it says where the circle
-           actually sits. Measured in Arabic: right:-7px (= (32-46)/2) with left:178.1px, which places
-           the ring at 830..876 around a mark at 837..869 — the same centre. A physical `left` in the
-           sheet would have parked it ~200px away in empty glass.
-       (b) PIXELS. A centroid of the brightest pixels CANNOT find the circle: the ::after carries a
-           conic sweep whose head sits at one angle by design, so the first version of this gate read
-           "centroid 22px above the mark" over a seal that is visibly perfect — it had measured the
-           sweep head (brightest 234) and called the ring off-centre. Instead each of 12 spokes is
-           asked whether walking outward from the mark centre meets a luminance peak AT the ring radius,
-           against a floor read 9px outside the ring. A circle centred on the mark answers yes on nearly
-           every spoke; a circle displaced by a wrong physical inset answers no on the far side. --- */
+    /* --- the mark generates nothing around itself, in Arabic too.
+       Until 2026-12-22 this section placed the halo and proved it from pixels: (a) from the physical
+       `left`/`right` that `inset-inline-start` resolved to (measured right:-7px with left:178.1px,
+       centring a 46px ring on a mark at 837..869), then (b) by deleting both pseudos and grouping the
+       pixels that moved by angle — an argmax walk cannot find the ring, because the mark's own art
+       reads lum ~251 at r<=13 while the halo glows 40-90, and a conic sweep head sits at one angle by
+       design. The owner ruled the ring off ("remove the spinning ring"), so what is worth keeping is
+       the failure that gate existed for: a decoration written against a PHYSICAL inset is invisible to
+       an LTR read and strands in RTL. Hence the same absence is asserted here, in Arabic, from the
+       engine's own resolved `content`. --- */
     const [mx, my] = r.mark.split(" ")[0].split(",").map(Number);
     const [mw2, mh2] = r.mark.split(" ")[1].split("x").map(Number);
-    const ringPx = Number(String(r.ring.width || "0").replace("px", "")) || mw2;
-    const cx0 = mx + mw2 / 2, cy0 = my + mh2 / 2;
-    const num = (v) => (/px$/.test(String(v)) ? parseFloat(v) : NaN);
-    const L = JSON.parse(await C.ev("var l=document.querySelector('.nav__logo').getBoundingClientRect();"
-      + "return JSON.stringify({l:l.left,r:l.right,t:l.top,b:l.bottom})"));
-    const ringCx = isNaN(num(r.ring.left)) ? L.r - num(r.ring.right) - ringPx / 2 : L.l + num(r.ring.left) + ringPx / 2;
-    console.log(`  (a) logo ${Math.round(L.l)}..${Math.round(L.r)} | ring left=${r.ring.left} right=${r.ring.right} w=${r.ring.width}`
-      + ` -> centre x ${ringCx.toFixed(1)} vs mark centre x ${cx0.toFixed(1)} | --logo-mark ${r.ring_var}`);
-    chk(Math.abs(ringCx - cx0) <= 2.5, "the ring lands on the mark once the direction flips",
-      `${Math.abs(ringCx - cx0).toFixed(1)}px apart (inset-inline-start:${r.ring.inset_inline_start} resolved to ${r.ring.left}/${r.ring.right})`);
-
-    /* (b) PIXELS, by deleting the seal and seeing what moved. An argmax walk outward CANNOT find the
-       ring here: the mark's own art reads lum ~251 inside r=16 while the halo glows far dimmer, so the
-       first version of this gate had every spoke peak at 6-13.5/251 — it was measuring the logo. The
-       seal is a 1px dashed border at r=23 plus a 3px masked conic arc plus three drop-shadow blooms, so
-       diffing the build against the same build with both pseudos removed changes only pixels the halo
-       paints, and grouping the change by ANGLE answers "all the way around" directly. The 60s spin
-       makes two shots of one arm non-identical, so that floor is measured, not assumed. */
-    const SEAL = ".site-header .nav__logo:not(.nx-mark)::before,.site-header .nav__logo:not(.nx-mark)::after{content:none!important}";
-    const ring = ringPx / 2;
-    const A1 = await C.shot(); const A2 = await C.shot();
-    await C.setArm(SEAL); const A3 = await C.shot(); await C.disarm();
-    const fl = ringDiff(A1, A2, cx0, cy0, ring - 7, ring + 10, 12);
-    const rd = ringDiff(A1, A3, cx0, cy0, ring - 7, ring + 10, 12);
-    console.log(`  (b) mark ${cx0.toFixed(0)},${cy0.toFixed(0)} r=${ring}: seal deleted -> ${rd.changed}px moved, `
-      + `mean radius ${rd.meanR}, ${rd.lit}/12 sectors, max delta ${rd.maxD} | spin floor ${fl.changed}px/${fl.lit} sectors`);
-    chk(rd.changed > Math.max(60, fl.changed * 4), "the seal really is painted in Arabic (removing it moves pixels)",
-      `${rd.changed}px changed against a ${fl.changed}px same-arm floor`);
-    chk(rd.lit >= 10, "and it is painted all the way around the mark, not in one arc",
-      `${rd.lit}/12 sectors hold halo pixels`);
-    chk(Math.abs(rd.meanR - ring) <= 6, "the halo sits at the ring radius, not on the art or out on the glass",
-      `mean radius ${rd.meanR} vs r=${ring}`);
+    console.log(`  mark ${mx},${my} ${mw2}x${mh2} | logo pseudo content ${JSON.stringify(r.ring)}`);
+    chk(r.ring.every((c) => c === "none"), "the logo generates no ring pseudo-element in Arabic either",
+      `content ${JSON.stringify(r.ring)}: "none" on both means nothing is painted off the mark`);
+    chk(mw2 >= 26 && mh2 >= 26, "and the mark itself still paints at its rung's size", r.mark);
 
     /* --- the spring, in rtl. Two pointer moves, exactly as the desk arm does them: landing in the
            header separates the band, which MOVES the pill down 45px, so the first coordinate is stale
@@ -1280,14 +1224,18 @@ async function rtl() {
 }
 
 /* ========================================================= reduced-motion arm */
-/* css/style.css:6718 stops the seal and :6908 strips every island transition, on
-   prefers-reduced-motion:reduce. Two ways that layer quietly fails: it removes the MOTION but leaves
-   the machine broken (the rail never springs, the band never folds), or it calms the pill by removing
-   the glass too. Both are checked as behaviour under the emulated feature, not as the rule text. */
+/* Two rules ride prefers-reduced-motion: the island layer strips every transition on the pill, and the
+   crest block stops the hero seal (`.hero__crest,.crest__ring,.crest__well{animation:none}`). Two ways
+   that layer quietly fails: it removes the MOTION but leaves the machine broken (the rail never springs,
+   the band never folds), or it calms the pill by removing the glass too. Both are checked as behaviour
+   under the emulated feature, not as the rule text. */
 const RMJS = `var R={},d=document,isl=d.querySelector('.nav__island');
 var m=d.querySelector('.nav__logo');
-R.seal=[getComputedStyle(m,'::before').animationName,getComputedStyle(m,'::after').animationName];
-R.pseudo_anim=R.seal.every(function(n){return n==='none';});
+R.ring=[getComputedStyle(m,'::before').content,getComputedStyle(m,'::after').content];
+R.no_ring=R.ring.every(function(c){return c==='none';});
+var cr=d.querySelector('.crest__ring'),cw=d.querySelector('.crest__well');
+R.crest=[cr?getComputedStyle(cr).animationName:'missing',cw?getComputedStyle(cw).animationName:'missing'];
+R.crest_still=R.crest.every(function(n){return n==='none';});
 R.runs=document.getAnimations().filter(function(a){return a.effect&&a.effect.target&&/nav__|logo/.test((a.effect.target.className||'')+'');}).length;
 R.tr=['.nav__island','.nav__menu','.topnav','.nav__drop'].map(function(s){var e=d.querySelector(s);if(!e)return s+':-';
   var c=getComputedStyle(e);return s.replace('.','')+':'+c.transitionProperty+'/'+c.transitionDuration;});
@@ -1306,7 +1254,9 @@ async function reduce() {
     await C.dismiss();
     const r = JSON.parse(await C.ev(RMJS));
     console.log("  layers:", JSON.stringify(r));
-    chk(r.pseudo_anim === true, "the seal stops turning", `animation-name ${JSON.stringify(r.seal)}`);
+    chk(r.no_ring === true, "the mark wears no ring — and reduce is not what hides it",
+      `logo pseudo content ${JSON.stringify(r.ring)}`);
+    chk(r.crest_still === true, "the hero seal stands still under reduce", `crest animation-name ${JSON.stringify(r.crest)}`);
     chk(r.tr.every((s) => /:none\/|0s/.test(s)), "every island transition is off", r.tr.join(" | "));
     chk(r.glass && r.glass !== "none", "and the frost itself is untouched — reduce is not a licence to flatten the glass", r.glass);
 

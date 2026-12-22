@@ -20,6 +20,3 @@ tools/webkitfx
 # both.
 nexus-lab.html
 css/parked-nexus.css
-
-# WebKit fixture output (tools/webkitfixture.py) — never served, never committed
-.bhfx/

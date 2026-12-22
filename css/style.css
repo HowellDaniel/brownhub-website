@@ -621,7 +621,6 @@ h1,h2,h3{letter-spacing:-.03em;font-weight:750}
 @media (min-width:641px){
   .site-header.is-scrolled .nav{height:58px}
   .site-header.is-scrolled .logo-img{height:28px}
-  html:not(.is-island) .site-header.is-scrolled .nav__logo{--logo-mark:28px}
 }
 
 /* --- reveal primitives: translate/scale stay free for hover transforms --- */
@@ -1199,7 +1198,7 @@ html.js-nav .nav__caret{display:grid}
   .topnav__inner{gap:var(--t-2);padding-left:var(--t-2);padding-right:var(--t-2)}
   .site-header .theme-toggle{width:40px;height:40px}
 }
-@media (max-width:430px){.site-header .logo-img{height:32px}html:not(.is-island) .site-header .nav__logo{--logo-mark:32px}.topnav__links .nav__link--acct{font-size:13px}}
+@media (max-width:430px){.site-header .logo-img{height:32px}.topnav__links .nav__link--acct{font-size:13px}}
 @media (max-width:840px){
   .locale__btn,.topnav__links .nav__link--acct{min-height:44px}
   .topnav__inner{min-height:52px}
@@ -6659,23 +6658,32 @@ html.is-island .site-header .nav{position:relative;height:84px;min-height:0;max-
 html.is-island .nav__island{pointer-events:auto;position:absolute;top:16px;inset-inline:0;
   margin-inline:auto;width:max-content;max-width:calc(100vw - 26px);display:flex;align-items:center;height:52px;
   padding:0 10px 0 18px;border-radius:999px;background:transparent;color:#fff;--gx:50%;--gy:-60%}
-/* The colour comes from the template the owner pointed at (dynamiclake.com/liquidglass), read off
-   its own pixels rather than from its prose: the nav island there is a flat neutral dark — #1c1c1c,
-   sampled 28,28,28 at four points across the pill — carrying #fff ink, and the liquid-glass chip on
-   that page is `background:#ffffff14` with `box-shadow:inset 0 0 1px 1px #ffffff40`. So: a neutral
-   dark body, an 8% white wash, and a 1px white hairline on all four edges.
-   Apple's material is blur PLUS saturation — a bare blur averages the page behind it toward grey
-   whatever colour that page is, which is the difference between glass and frosted plastic. The body
-   stays translucent (the owner's earlier ruling) but it no longer answers the page's own hue: the
-   warm tint it used to carry measured 65,21,25 over a 48,20,23 page — 17 levels of separation, and
-   in light mode the same gradient over a near-white page washed to a pale grey under #c9c9c9 ink.
-   The outer shadows are the depth the reference carries. */
+/* The colour, by the owner's ruling of 2026-12-22: "Fix the island colour and let it have the apple
+   liquid glass effects TRANSPARENT". The previous reading of dynamiclake.com/liquidglass — a flat
+   neutral body at 74-90% alpha — was the arithmetic of a sticker, not a glass: a near-opaque grey
+   panel passes so little of the page through it that its composited chroma (max−min RGB) is whatever
+   its own tint is, and #1c1c1c has none. So the body is now the LEAST opaque layer in the stack and
+   the page's own warm brown is what colours the pill.
+   Order matters and the engine fixes it: `backdrop-filter` acts on the BACKDROP, so saturate() lifts
+   the page's hue before the body and the specular wash land on top of it. Blur is deliberately not
+   large — 18px keeps the artwork's colour and movement legible, which is the "transparent" he asked
+   for, while saturation at 200% keeps that colour from averaging back toward grey.
+   The rim is Apple's material rather than a border: a lit hairline on all four edges plus a brighter
+   top edge and a faint bottom return, so the glass has thickness. The outer shadow is depth only —
+   the heavy dark ring the previous build carried was itself reading as a solid outline. */
 html.is-island .nav__island::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
-  background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%),
-    linear-gradient(160deg,rgba(255,255,255,.08),rgba(28,28,28,.74) 40%,rgba(28,28,28,.9));
-  box-shadow:inset 0 0 1px 1px rgba(255,255,255,.25),inset 0 1px 0 rgba(255,255,255,.2),
-    0 18px 40px -20px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.42);
-  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+  background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 46%),
+    linear-gradient(148deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 32%,rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,rgba(38,31,29,.26),rgba(19,16,16,.42));
+  box-shadow:inset 0 0 1px 1px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,255,255,.13),0 16px 34px -18px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.2);
+  -webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.05);backdrop-filter:blur(18px) saturate(200%) brightness(1.05)}
+/* Light mode keeps the glass but not the same transmission: the strip behind the header is
+   near-white there, and the pill's ink is white. Same material, a deeper body, so #fff links stay
+   readable — the blur/saturation pair is untouched, which is what makes it still read as glass. */
+html.is-island[data-theme="light"] .nav__island::before{background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 46%),
+    linear-gradient(148deg,rgba(255,255,255,.12),rgba(255,255,255,.04) 32%,rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,rgba(30,25,24,.52),rgba(18,15,15,.66))}
 /* the part of Liquid Glass that is not a blur: the surface answers the pointer. js/nav.js writes
    --gx/--gy against the pill's own box — js/main.js writes them against the header, which is
    another 77px of stage above and a different width, so a header-relative point lands off the
@@ -6686,60 +6694,22 @@ html.is-island .nav__island::after{content:"";position:absolute;inset:0;z-index:
 html.is-island .nav__logo{gap:.5rem;margin-inline-end:.15rem}
 
 /* =============================================================================
-   THE MARK'S HALO — a spinning dashed ring with a neon edge around the nav logo
+   THE MARK WEARS NO RING — the owner's ruling of 2026-12-22: "remove the spinning
+   ring" around the logo on the island.
    =============================================================================
-   The owner asked for this on 2026-12-21 and then named the motion himself:
-   buildpacelabs.github.io/the-pass-studio/basalt-and-barley. Its crest spins in
-   ref.css:410 as `spin 60s linear infinite` about `transform-origin:100px 100px`
-   — the shape's own centre — with `@media (prefers-reduced-motion:reduce){
-   animation:none}` at :411. Constant angular speed is the whole character: eased
-   or fast, a circle of dashes stops reading as a seal and starts reading as a
-   loading spinner. So 60s, linear, about its own centre, and inert on reduce.
+   What came off: the dashed neon halo, the conic arc that travelled it, the
+   `bh-mark-spin` keyframe that turned them at 60s, and `--logo-mark`, whose ONLY
+   consumer was `--mark-ring` on those two pseudos. `.logo-img{height:…}` sizes the
+   mark on its own now, per breakpoint, so nothing is left keyed to a constant that
+   no rule reads.
 
-   nexus-lab is excluded by :not(.nx-mark): its nav wears the Nexus hexagon mark, not
-   this logo, so a BrownHub halo there would put a second brand face on another page.
-   --logo-mark rides the same declaration that sets .logo-img height, so the ring
-   can never drift off a mark that a later rule resized.
-
-   Two hard constraints from the island layer:
-     * the ring is position:absolute. The header box is what js/scroll.js measures
-       to write --nav-h, which ~32 consumers depend on — a halo in flow would move
-       the whole page's vertical rhythm.
-     * inset-inline-start, not left: dir=rtl flips the lockup's order, and a
-       physical left would leave the ring circling empty space.
-   ============================================================================= */
-@keyframes bh-mark-spin{to{transform:rotate(360deg)}}
-.site-header .nav__logo:not(.nx-mark){position:relative;--logo-mark:36px}
-.site-header .nav__logo:not(.nx-mark)::before,
-.site-header .nav__logo:not(.nx-mark)::after{
-  content:"";position:absolute;pointer-events:none;border-radius:50%;
-  --mark-ring:calc(var(--logo-mark) + 14px);
-  width:var(--mark-ring);height:var(--mark-ring);
-  inset-inline-start:calc((var(--logo-mark) - var(--mark-ring))/2);
-  top:50%;margin-top:calc(var(--mark-ring) / -2);
-  animation:bh-mark-spin 60s linear infinite}
-/* the dashes. Neon is a near-white core with a coloured halo, never one flat colour, so the
-   stroke carries three blooms of widening radius and falling alpha: a tight accent core, a
-   mid accent halo, and a wide copper wash. A single shadow reads as a smudge, not light. */
-.site-header .nav__logo:not(.nx-mark)::before{
-  border:1px dashed rgba(var(--accent-rgb),.85);
-  filter:drop-shadow(0 0 2px rgba(var(--accent-rgb),.95))
-         drop-shadow(0 0 7px rgba(var(--accent-rgb),.6))
-         drop-shadow(0 0 18px rgba(var(--accent-2-rgb),.45))}
-/* the light that travels the ring: one bright arc on the same circle, so the halo has
-   a leading edge rather than a flat even glow */
-.site-header .nav__logo:not(.nx-mark)::after{
-  background:conic-gradient(from 0deg,rgba(var(--accent-2-rgb),0) 0 284deg,
-    rgba(var(--accent-2-rgb),.95) 326deg,rgba(255,250,244,1) 350deg,rgba(var(--accent-2-rgb),0) 360deg);
-  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
-  mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
-  filter:blur(.5px) drop-shadow(0 0 6px rgba(var(--accent-2-rgb),.95))
-         drop-shadow(0 0 16px rgba(var(--accent-rgb),.55))}
-@media (prefers-reduced-motion:reduce){
-  .site-header .nav__logo:not(.nx-mark)::before,.site-header .nav__logo:not(.nx-mark)::after{animation:none}}
-
+   Deliberately untouched: the crest in Home's hero artwork column (bh-crest-spin,
+   the arcs, the dotted well). That is the seal he asked for on the home page and it
+   still spins. If the halo is ever wanted back, its geometry lives in git as
+   `:not(.nx-mark)::before/::after` on `.site-header .nav__logo` — but it must stay
+   position:absolute and use inset-inline-start, because an in-flow ring widens a
+   width:max-content pill and js/scroll.js measures the header to write --nav-h. */
 html.is-island .site-header .logo-img{height:32px}
-html.is-island .site-header .nav__logo{--logo-mark:32px}
 
 /* --- the rail: the part that collapses ---
    css/style.css:34 and :640 make .nav__menu a fixed drawer below 1180px (inset:72px,
@@ -6877,7 +6847,6 @@ html.is-island[data-theme="light"] .theme-menu{background:#1c1c1c;color:#fff}
     padding:7px 10px 7px 14px;border-radius:26px;flex-wrap:nowrap;justify-content:space-between}
   html.is-island .nav__search,html.is-island .theme-toggle{width:36px;height:36px}
   html.is-island .site-header .logo-img{height:28px}
-  html.is-island .site-header .nav__logo{--logo-mark:28px}
   html.is-island .nav__toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;
     order:2;width:36px;height:36px;margin:0;padding:0;gap:6px;background:none;border:0;cursor:pointer}
   html.is-island .nav__toggle span{width:20px;height:2px;background:#f2e4de;border-radius:2px;transition:transform .25s,opacity .2s}

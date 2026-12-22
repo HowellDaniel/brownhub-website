@@ -21,8 +21,9 @@ import WebKit
 // proved it: `document.visibilityState` reports "hidden" from a CLI-launched window (an occlusion probe
 // showed occlusionState never gains .visible and NSApp never becomes active from a shell), and while
 // there WebKit leaves playState "running" with currentTime frozen at 0 and the snapshot identical. That
-// is the harness, not the engine. So motion is proved the way tools/webkitmark.swift proved the nav
-// halo: freeze the shipped animation and SEEK it to two angles, then diff the pixels. A seek is a script
+// is the harness, not the engine. So motion is proved the way the retired nav-halo rig proved it
+// (tools/webkitmark.swift, removed 2026-12-22 with the ring — read it from git if you need its reasoning):
+// freeze the shipped animation and SEEK it to two angles, then diff the pixels. A seek is a script
 // (Web Animations API), so unlike an injected <style> it is not something the site's <meta> CSP can
 // swallow — an earlier arm appended `animation:none!important` and the computed animationName came back
 // unchanged, which would have made its control silently absent.
@@ -53,7 +54,7 @@ let theme = ProcessInfo.processInfo.environment["BHWK_THEME"] ?? "dark"
 
 /* Lift the boot veil and centre the artwork column. lights.js paints a full-viewport #light-overlay
    until a visitor taps it, so a snapshot taken before this photographs the veil and looks like a
-   rendered page — the exact trap tools/webkitmark.swift:47 records. */
+   rendered page — the exact trap the retired halo rig records in git at :47. */
 let LIFT = """
 (function(){
   var d=document, out={};
