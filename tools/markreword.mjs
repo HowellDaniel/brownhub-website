@@ -296,6 +296,14 @@ function donorView(s, dx, dy) {
 const TOL = 40;
 const ownBrown = (buf, w, x, y, mk) => { const j = (y * w + x) * 4;
   return buf[j + 3] > 128 && Math.max(Math.abs(buf[j] - mk[0]), Math.abs(buf[j + 1] - mk[1]), Math.abs(buf[j + 2] - mk[2])) <= TOL; };
+/* A second, stricter test for the pixels the donor says sit inside the leg. TOL answers "is this
+   brown", which is the right question at a shape's edge and the wrong one in a flat fill: the leg
+   is one exact colour, so an in-fill pixel merely close to it is a blend that will read as a
+   hairline. This is how the old knockout's top row survived — (180,131,75), 22 L1 off the fill and
+   under every colour threshold in the rig, sitting as a single row in the middle of a flat leg
+   where the white it blended with has just been erased. */
+const exactInk = (buf, w, x, y, mk) => { const j = (y * w + x) * 4;
+  return buf[j + 3] > 128 && buf[j] === mk[0] && buf[j + 1] === mk[1] && buf[j + 2] === mk[2]; };
 
 /* The heal itself. Every pixel of the head zone right of the split gets exactly one of five
    answers, and each is counted so a silent regression shows as a number moving:
@@ -305,14 +313,15 @@ const ownBrown = (buf, w, x, y, mk) => { const j = (y * w + x) * 4;
      wipe       donor covers nothing here -> transparency (the old B's head and its white halo)
      wipeSoft   same, but the survivor held soft alpha -> invisible to a "> 128" test, and it
                 flattens as a pale fringe of the halo that was just erased beside it
-     keepOwn    already the asset's own opaque brown deep inside the donor -> left untouched */
+     keepOwn    already the leg's exact fill deep inside the donor -> left untouched. Not "close to
+                the fill": a near-miss inside a flat fill is a blend row, and it shows as a hairline. */
 function healHead(id, T, fit, mk, splitX, xHi, healTop, clearTop) {
   const D = donorView(fit.s, fit.dx, fit.dy), buf = id.data;
   const cnt = { paint: 0, paintFill: 0, ramp: 0, wipe: 0, wipeSoft: 0, keepOwn: 0 };
   for (let y = healTop; y < clearTop; y++) for (let x = splitX; x <= xHi; x++) {
     const j = (y * T.w + x) * 4, op = buf[j + 3] > 128, a = D.alpha(x, y), isOwn = ownBrown(buf, T.w, x, y, mk);
     if (a > 0) {
-      if (a >= 250 && isOwn && op) { cnt.keepOwn++; continue; }
+      if (a >= 250 && isOwn && exactInk(buf, T.w, x, y, mk)) { cnt.keepOwn++; continue; }
       buf[j] = mk[0]; buf[j + 1] = mk[1]; buf[j + 2] = mk[2]; buf[j + 3] = a;
       if (a < 250) cnt.ramp++; else if (op) cnt.paint++; else cnt.paintFill++;
       continue;
@@ -358,15 +367,17 @@ function stemBrown(T, stem) {
 
 /* healTop: the halo usually begins a few rows above the head the band detector found, so walk up
    from headT while each row still has material work to do. "Material" means the donor covers it,
-   the asset's own brown does NOT, the asset is opaque there, and it is not on the donor's edge —
-   four conditions, because any one alone is satisfied by ordinary AA noise. */
+   the leg's exact fill does NOT, the asset is opaque there, and it is not on the donor's edge —
+   four conditions, because any one alone is satisfied by ordinary AA noise. The second test has to
+   be exactness rather than the TOL hue window, or a row that is brown-but-blended reads as done and
+   the walk stops below it: that is how y669 on the 1024 lockup stayed outside the healed band. */
 function headZoneTop(id, T, fit, mk, splitX, xHi, headT) {
   const D = donorView(fit.s, fit.dx, fit.dy), buf = id.data;
   const need = (y) => { let n = 0;
     for (let x = splitX; x <= xHi; x++) {
       if (!D.strict(x, y) || !D.interior(x, y)) continue;
       const j = (y * T.w + x) * 4;
-      if (buf[j + 3] > 128 && !ownBrown(buf, T.w, x, y, mk)) n++;
+      if (buf[j + 3] > 128 && !exactInk(buf, T.w, x, y, mk)) n++;
     }
     return n; };
   let top = headT;
@@ -381,11 +392,14 @@ function headZoneTop(id, T, fit, mk, splitX, xHi, headT) {
      offBrown  anything left that is not the leg's own brown (the old B's blends, the halo rim)
      missInk   the donor covering a row the output left bare (a leg cut short)
      white     opaque white surviving anywhere in the zone (the knockout halo itself)
-     softStray  donor-denied pixel left at soft alpha (the halo rim a "> 128" test walks past) */
+     softStray  donor-denied pixel left at soft alpha (the halo rim a "> 128" test walks past)
+     flatOff   an opaque pixel well inside the donor's leg that is not the fill EXACTLY. offBrown
+               cannot see this class: it allows TOL 40, and the erase band's blend rows sit around
+               22 L1 off, which is invisible in a flat field and unmistakable as a hairline. */
 function headGate(id, T, fit, mk, splitX, xHi, healTop, clearTop) {
   const D = donorView(fit.s, fit.dx, fit.dy), buf = id.data;
-  const g = { healPx: 0, opaque: 0, offBrown: 0, offBox: null, white: 0, red: 0, missInk: 0, donorPx: 0, softStray: 0 };
-  let box = null;
+  const g = { healPx: 0, opaque: 0, offBrown: 0, offBox: null, white: 0, red: 0, missInk: 0, donorPx: 0, softStray: 0, flatOff: 0, flatBox: null };
+  let box = null, fbox = null;
   for (let y = healTop; y < clearTop; y++) for (let x = splitX; x <= xHi; x++) {
     g.healPx++;
     const j = (y * T.w + x) * 4, op = buf[j + 3] > 128, strict = D.strict(x, y);
@@ -397,6 +411,11 @@ function headGate(id, T, fit, mk, splitX, xHi, healTop, clearTop) {
     g.opaque++;
     if (Math.min(r, gg, b) >= 232) g.white++;
     if (r - gg > 110 && r > 150) g.red++;
+    if (D.interior(x, y) && (r !== mk[0] || gg !== mk[1] || b !== mk[2])) {
+      g.flatOff++;
+      fbox = fbox ? { x0: Math.min(fbox.x0, x), x1: Math.max(fbox.x1, x), y0: Math.min(fbox.y0, y), y1: Math.max(fbox.y1, y) }
+        : { x0: x, x1: x, y0: y, y1: y };
+    }
     if (!ownBrown(buf, T.w, x, y, mk)) {
       g.offBrown++;
       box = box ? { x0: Math.min(box.x0, x), x1: Math.max(box.x1, x), y0: Math.min(box.y0, y), y1: Math.max(box.y1, y) }
@@ -404,6 +423,7 @@ function headGate(id, T, fit, mk, splitX, xHi, healTop, clearTop) {
     }
   }
   g.offBox = box;
+  g.flatBox = fbox;
   return g;
 }
 
@@ -706,20 +726,31 @@ function findBands(P, disc) {
 
 function bandColours(P, band) {
   const { d, w } = P;
+  /* The vote is bucketed so a flat fill cannot be outvoted by its own AA, but the colour returned
+     must be a colour the artwork actually paints. Returning the bucket's midpoint put the new
+     wordmark up to 4 units per channel off the monogram it sits under — measured 2026-12-22 on all
+     three lockups that had a flat fill to compare against: leg 176,124,64 against a 180,124,68
+     wordmark on both brand PNGs, leg 177,125,64 against 180,124,68 on store-1024, leg 177,125,64
+     against 172,124,60 on images/logo.png — one lockup carrying two browns. */
+  const vote = (m, bucket, exact) => { const g = m.get(bucket); if (g) g.set(exact, (g.get(exact) || 0) + 1); else m.set(bucket, new Map([[exact, 1]])); };
   const brown = new Map(), red = new Map(), all = new Map();
   for (let y = band.t; y <= band.b; y++) {
     for (let x = band.l; x <= band.r; x++) {
       const j = (y * w + x) * 4;
       const r = d[j], g = d[j + 1], b = d[j + 2];
       if (WHITEISH(r, g, b) || d[j + 3] <= 128) continue;
-      const k = (r >> 3) + "," + (g >> 3) + "," + (b >> 3);
-      all.set(k, (all.get(k) || 0) + 1);
-      if (r - g > 110 && r > 150) red.set(k, (red.get(k) || 0) + 1); else brown.set(k, (brown.get(k) || 0) + 1);
+      const k = (r >> 3) + "," + (g >> 3) + "," + (b >> 3), e = r + "," + g + "," + b;
+      vote(all, k, e);
+      if (r - g > 110 && r > 150) vote(red, k, e); else vote(brown, k, e);
     }
   }
-  const modal = (m) => { let mk = "", mn = 0; for (const [k, n] of m) if (n > mn) { mn = n; mk = k; }
-    return mk ? mk.split(",").map((v) => (parseInt(v) << 3) + 4) : null; };
-  return { brown: modal(brown), red: modal(red), all: modal(all), nBrown: [...brown.values()].reduce((a, b) => a + b, 0), nRed: [...red.values()].reduce((a, b) => a + b, 0) };
+  const modal = (m) => { let bk = "", bn = 0;
+    for (const [k, g] of m) { let n = 0; for (const v of g.values()) n += v; if (n > bn) { bn = n; bk = k; } }
+    if (!bk) return null;
+    let ek = "", en = 0; for (const [e, n] of m.get(bk)) if (n > en) { en = n; ek = e; }
+    return ek.split(",").map(Number); };
+  const count = (m) => [...m.values()].reduce((a, g) => a + [...g.values()].reduce((x, y) => x + y, 0), 0);
+  return { brown: modal(brown), red: modal(red), all: modal(all), nBrown: count(brown), nRed: count(red) };
 }
 
 window.measure = async (name, plate) => {
@@ -1070,10 +1101,13 @@ await withChrome(async (ev) => {
     /* The heal answers for itself: the donor must agree with the mark it is asked to restore, and
        the zone it owns must end up holding nothing but the leg's own brown. offBrown is the old B's
        blends, white is the halo, red is the letter that used to sit there, missInk is a leg cut
-       short — which is precisely what the rectangle erase did and no assertion noticed. */
+       short — which is precisely what the rectangle erase did and no assertion noticed. flatOff is
+       the stricter half of offBrown: the leg is one flat colour, so inside the donor an in-fill
+       pixel has to match it exactly. A near-miss there is a blend row left in the middle of a flat
+       field, which reads as a hairline even though every hue test in the rig calls it brown. */
     const hh = out.headHeal, hg = hh && hh.gate;
-    const healBad = !!hg && (hh.iou < DONOR_IOU || hg.offBrown > 0 || hg.white > 0 || hg.red > 0 ||
-      hg.missInk > 0 || hg.softStray > 0 || whiteFile > 0 || softPaleFile > 0);
+    const healBad = !!hg && (hh.iou < DONOR_IOU || hg.offBrown > 0 || hg.flatOff > 0 || hg.white > 0 ||
+      hg.red > 0 || hg.missInk > 0 || hg.softStray > 0 || whiteFile > 0 || softPaleFile > 0);
     const bad = above.n > 0 || kept.n > 0 || spill > 0 || band.n < 1 || below.n > 0 || redNew < 1 ||
       healBad || rimDamage > 0 || (rimChecked && rimGone !== out.headHeal.rim.n);
     console.log(`   assert: above ${above.n} (max d${above.maxd}) | kept-left ${kept.n} | head-zone ${head.n} px changed | in-band ${band.n} (max d${band.maxd})` +
@@ -1090,8 +1124,9 @@ await withChrome(async (ev) => {
       console.log(`   heal px: paint ${hh.counts.paint} paintFill ${hh.counts.paintFill} ramp ${hh.counts.ramp}` +
         ` wipe ${hh.counts.wipe} wipeSoft ${hh.counts.wipeSoft} keepOwn ${hh.counts.keepOwn}` +
         ` | gate zone ${hg.healPx}px: donor covers ${hg.donorPx}, opaque ${hg.opaque}, offBrown ${hg.offBrown}` +
-        `${hg.offBrown ? " box " + JSON.stringify(hg.offBox) : ""}, red ${hg.red}, white ${hg.white},` +
-        ` missInk ${hg.missInk}, softStray ${hg.softStray}` +
+        `${hg.offBrown ? " box " + JSON.stringify(hg.offBox) : ""},` +
+        ` flatOff ${hg.flatOff}${hg.flatBox ? " box " + JSON.stringify(hg.flatBox) : ""},` +
+        ` red ${hg.red}, white ${hg.white}, missInk ${hg.missInk}, softStray ${hg.softStray}` +
         (healBad ? "  << FAIL" : ""));
     }
     if (bad) failures++; else RENDERED.push(run);
