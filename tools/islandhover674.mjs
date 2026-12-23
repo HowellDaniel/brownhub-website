@@ -13,10 +13,13 @@
  * "clickable: NONE"). Only a cursor parked inside the pill's NEW position opens it.
  *
  * So the invariant is not "hovering the pill opens the rail" (that already passes) — it is that
- * arriving at the header opens it. Two arms, because a rig that only measures the broken state can
+ * arriving at the header opens it. Arms, because a rig that only measures the broken state can
  * report a break it invented:
- *   ARRIVE  pointer at the pill's visible centre-x, inside the header, above the relocated pill
- *   ONPILL  pointer inside the pill's own box            <- known good, calibrates the instrument
+ *   ARRIVE    pointer at the pill's visible centre-x, inside the header, above the relocated pill
+ *   ONPILL    pointer inside the pill's own box            <- known good, calibrates the instrument
+ *   REST      pointer outside the header, no classes added  <- the clip must hold; also MEGA's control
+ *   MEGA      is-mega-open set, pointer still outside       <- the documented escape must work
+ *   MEGA-OFF  class removed again                           <- and must not leave the rail open
  *
  *   node tools/islandhover674.mjs --live
  *   node tools/islandhover674.mjs --origin=http://127.0.0.1:8160
@@ -149,13 +152,38 @@ async function main() {
     console.log("  clickable: " + (rest.clickable.join(",") || "NONE") + (rest.invisibleClickable.length ? "   [INVISIBLE BUT CLICKABLE: " + rest.invisibleClickable.join(",") + "]" : ""));
     console.log("  expect PASS: " + (restOk ? "PASS" : "FAIL — rail " + rest.maxW + "/" + rest.opa + " pe " + rest.pe + " hdrHover " + rest.hdrHover + " (the fold is not holding at rest)"));
 
+    /* The standing clip carries `:not(.is-mega-open)`, and that key is load-bearing: an About panel
+       the visitor opened stays open after the pointer wanders off (js/nav.js:280 holds the class),
+       while css/style.css:6843 clips the rail under it to max-width:0;pointer-events:none. The
+       documented release below cannot out-rank that clip on specificity — 4 classes against 8 — so
+       without the key the open panel hides the very links it is standing next to. This arm sets the
+       class the same way nav.js does and demands the rail open with the pointer PROVEN outside the
+       header (hdrHover false, still folded): otherwise a lingering :hover would open it and the
+       escape would pass without being tested. REST above is the negative control — the same pointer
+       position with no class must stay closed, so a MEGA pass here cannot be an always-open rig. */
+    await move(4, VH - 20);
+    await settle(4, VH - 20);
+    await ev("document.querySelector('.site-header').classList.add('is-mega-open'); return 1");
+    const mega = await arm("MEGA", 4, VH - 20, "expect PASS");
+    if (mega.s.hdrHover) {
+      console.log("\n==== RIG BROKEN: the header still reports :hover at 4," + (VH - 20) + " — the rail could be open from hover alone, so this arm cannot attribute the release to is-mega-open ====");
+      process.exitCode = 3; return;
+    }
+    await ev("document.querySelector('.site-header').classList.remove('is-mega-open'); return 1");
+    const unmega = await settle(4, VH - 20);
+    const unmegaOk = unmega.maxW !== "830px" && Number(unmega.opa) === 0 && unmega.pe === "none";
+    console.log(`\n[MEGA-OFF] class removed  rail maxW ${unmega.maxW} op ${unmega.opa} pe ${unmega.pe}`);
+    console.log("  expect PASS: " + (unmegaOk ? "PASS" : "FAIL — the clip did not come back, so the pill is short only until a panel is opened once"));
+
     const leak = rest.invisibleClickable.length || arrive.s.invisibleClickable.length || onpill.s.invisibleClickable.length;
     console.log("\n==== verdict ====");
     console.log("  ONPILL " + (onpill.ok ? "ok" : "FAIL") + "   ARRIVE " + (arrive.ok ? "ok" : "FAIL") +
+      "   MEGA " + (mega.ok ? "ok" : "FAIL") + "   MEGA-OFF " + (unmegaOk ? "ok" : "FAIL") +
       "   REST-short " + (restOk ? "ok" : "FAIL") + "   invisible-but-clickable leaks: " + (leak || 0));
     if (!arrive.ok) console.log("  DEFECT  arriving at the header leaves an empty bar: " + arrive.miss.join(", ") + " unreachable");
+    if (!mega.ok) console.log("  DEFECT  an open mega panel strands the rail: " + mega.miss.join(", ") + " unreachable while :not(.is-mega-open) should have released the clip");
     if (leak) console.log("  DEFECT  links hit-test while opacity:0 (" + rest.invisibleClickable.join(",") + " at rest) — a blind click navigates");
-    process.exitCode = (arrive.ok && restOk && !leak) ? 0 : 1;
+    process.exitCode = (arrive.ok && mega.ok && unmegaOk && restOk && !leak) ? 0 : 1;
   } finally {
     if (chrome) { try { process.kill(-chrome.pid, "SIGKILL"); } catch (e) {} }
     rmSync(profile, { recursive: true, force: true });
