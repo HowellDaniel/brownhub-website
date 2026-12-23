@@ -8,8 +8,11 @@
  *   js/nav.js moves the Language and My-requests items between the band and the pill's tail. It is
  *   gated on a class (`is-tail-merged`) whose ABSENCE is the standing band, so a visitor whose script
  *   never ran gets the plain row the markup declares.
- *   css/style.css clips the link rail to zero width. That one is keyed to `.nav__island:hover`, with
- *   no script involved at all — the rail's reachability cannot depend on nav.js having run.
+ *   css/style.css clips the link rail to zero width. That one is keyed to :hover and :focus-within
+ *   with no script involved at all — the rail's reachability cannot depend on nav.js having run. It
+ *   is keyed to the HEADER's :hover for the same reason the gate below is: the unfold slides the
+ *   glass 44px down out from under the cursor that aimed at it, so keyed to the pill the arrival
+ *   left an empty bar with no reachable tab (tools/islandhover674.mjs, ARRIVE).
  *
  * The gate for the first machine is the HEADER, and that is the whole lesson of this file. Separating
  * grows the header from 84px to 129px from the same top edge, so the standing box strictly contains
@@ -94,7 +97,7 @@ test("no move happens under a keyboard visitor", () => {
 test("the band folds by class and the rail folds by hover, and neither needs the other", () => {
   const band = css.match(/html\.is-island\.js-nav \.site-header\.is-tail-merged \.topnav\{[^}]*max-height:0/);
   assert.ok(band, "the collapsed band is keyed to is-tail-merged, so its absence is the markup default");
-  const clip = css.match(/html\.is-island\.js-nav \.nav__island:not\(:hover\):not\(:focus-within\) \.nav__menu\{[^}]*max-width:0/);
+  const clip = css.match(/html\.is-island\.js-nav \.site-header:not\(:hover\):not\(\.is-mega-open\) \.nav__island:not\(:hover\):not\(:focus-within\) \.nav__menu\{[^}]*max-width:0/);
   assert.ok(clip, "the short pill is CSS-only: with scripting off the rail is still a plain row");
   assert.ok(!clip[0].includes("is-tail-merged"),
     "the rail clip must not wait for the class nav.js writes — a visitor whose script never ran still has a short pill, and the pill would otherwise be short only on half a load");
@@ -103,7 +106,7 @@ test("the band folds by class and the rail folds by hover, and neither needs the
 });
 
 test("the short-pill clip cannot strand the nav", () => {
-  const at = css.search(/html\.is-island\.js-nav \.nav__island:not\(:hover\)/);
+  const at = css.search(/html\.is-island\.js-nav \.site-header:not\(:hover\):not\(\.is-mega-open\) \.nav__island:not\(:hover\)/);
   assert.ok(at > -1, "the clip rule exists");
   const medias = enclosingMedias(at);
   assert.ok(medias.some((m) => /hover:\s*hover/.test(m)),

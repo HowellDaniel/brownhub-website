@@ -339,15 +339,22 @@ test("short at rest, long on hover: the clip is the resting state, not a scrolle
      removes the 110px of dead space the old clip left between the mark and the controls. Later
      the same day he gave that 110px back for the scrolled state ("Expand the size of the island
      like that of the temple when scrolling") — the merged reserve rule pins it there and
-     out-ranks this one; this rule keeps governing the standing rest. */
+     out-ranks this one; this rule keeps governing the standing rest.
+     The release is keyed to the HEADER's :hover rather than the pill's because the pill moves:
+     js/nav.js:70 un-merges the band for any pointer entering the header, and the island hangs at
+     top:16px INSIDE the 84px stage below it (css/style.css:6657), so the band growing 1px→45px
+     pushes the pill from y 17-69 to y 61-113 and leaves the arriving cursor in the band with
+     `.nav__island:hover` false — an empty header bar with no reachable tab, measured live by
+     tools/islandhover674.mjs. Same lesson this file already teaches about the fold: the header is
+     the gate that contains both states. */
   /* The two rules below are matched with the media block's own indent allowed: their placement
      inside (min-width:1200px) and (hover:hover) is proved separately, by walking the enclosing
      braces, so what matters here is that each is one whole rule and not a fragment of another. */
-  has(/^ {0,4}html\.is-island\.js-nav \.nav__island:not\(:hover\):not\(:focus-within\) \.nav__menu\{max-width:0;opacity:0;margin-inline-start:0\}$/m,
-    "the standing rail collapses to nothing with its 10px lead — the merged reserve out-ranks it while scrolled");
+  has(/^ {0,4}html\.is-island\.js-nav \.site-header:not\(:hover\):not\(.is-mega-open\) \.nav__island:not\(:hover\):not\(:focus-within\) \.nav__menu\{max-width:0;opacity:0;margin-inline-start:0;pointer-events:none\}$/m,
+    "the standing rail collapses to nothing with its 10px lead and stops taking clicks — the merged reserve out-ranks it while scrolled");
   assert.ok(!/is-island-closed/.test(css),
     "the scroll class is retired: nothing about the pill's shape depends on scrollY any more, only on whether a pointer is on it");
-  const clip = css.indexOf("html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0");
+  const clip = css.indexOf("html.is-island.js-nav .site-header:not(:hover):not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0");
   assert.ok(clip > 0, "the collapse rule exists");
   const around = mediaStack(clip);
   assert.ok(around.includes("(min-width:1200px)") && around.includes("(hover:hover)"),
@@ -382,12 +389,12 @@ test("scrolled, the tail and the controls fold with the rail, and the glass keep
      template the island was ported from — dynamiclake.com/liquidglass — whose .closed rail rests at
      max-width:110px;opacity:0, so the merged pill rests wider than the mark instead of wearing the
      mark alone: the rail keeps 110px of blank glass and its 10px lead comes back with it. */
-  const RSEL = "html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu";
+  const RSEL = "html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open):not(:hover) .nav__island:not(:hover):not(:focus-within) .nav__menu";
   const rat = css.indexOf(RSEL);
   assert.ok(rat > 0, "the merged rail reserve exists");
   const reserveRule = css.slice(rat, css.indexOf("}", rat) + 1);
-  assert.ok(reserveRule.trim() === RSEL + "{max-width:110px;opacity:0;margin-inline-start:10px}",
-    "the reserve is the template's own 110px with the rail's restored 10px lead — found: " + reserveRule.replace(/\s+/g, " "));
+  assert.ok(reserveRule.trim() === RSEL + "{max-width:110px;opacity:0;margin-inline-start:10px;pointer-events:none}",
+    "the reserve is the template's own 110px with the rail's restored 10px lead, and it takes no clicks while invisible — found: " + reserveRule.replace(/\s+/g, " "));
   const rAround = mediaStack(rat);
   assert.ok(rAround.includes("(min-width:1200px)") && rAround.includes("(hover:hover)"),
     `the reserve sits inside both gates like the fold it completes (@media ${rAround.join(" / ") || "none"})`);

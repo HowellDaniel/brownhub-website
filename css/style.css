@@ -6825,10 +6825,27 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
      with no hover the clip would have nothing to undo it and the nav would simply be gone.
      Ruled by the owner on 2026-12-22: "Let the island be short, but becomes long the way it is
      when hover" — so the clip is keyed to the pill itself, not to a class js/nav.js writes on
-     scroll. Nothing about reaching the links depends on a script having run. */
+     scroll. Nothing about reaching the links depends on a script having run.
+
+     The header joins that condition because the pill alone is not a target a pointer can reach.
+     js/nav.js:70 answers pointerenter anywhere in the header by splitting the band back out, and the
+     island hangs at `top:16px` INSIDE the 84px stage that sits below the band (css/style.css:6657),
+     so the band growing from 1px to 45px pushes the pill from y 17-69 down to y 61-113. The cursor
+     that aimed at the pill it saw is left in the band, `.nav__island:hover` is false, and the rail
+     collapses to nothing — measured on the live site as an empty bar with zero clickable tabs
+     (tools/islandhover674.mjs --live, ARRIVE). Keying the release to the header's own :hover costs
+     nothing the ruling asked for: the resting pill is still short until a pointer arrives, the clip
+     is still pure CSS with no class or script in the path, and it is the arrival — not the pill's
+     centre — that a visitor is actually aiming at. `pointer-events:none` closes the second half of
+     the same measurement: the 110px reserve used to leave Home and Services hit-testable at
+     opacity:0, so a visitor could click a link they could not see. `:not(.is-mega-open)` is the
+     standing clip's share of the escape the reserve already carries: an open About panel is held
+     open by js/nav.js:280 after the pointer wanders off, and the release at the bottom of this
+     block cannot out-rank this one on specificity — so without the key, `pointer-events:none`
+     would strand the rail under its own open panel. --- */
   @media (hover:hover){
-    html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0;opacity:0;margin-inline-start:0}
-    html.is-island.js-nav .nav__island:not(:hover):not(:focus-within) .nav__caret{opacity:0}
+    html.is-island.js-nav .site-header:not(:hover):not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:0;opacity:0;margin-inline-start:0;pointer-events:none}
+    html.is-island.js-nav .site-header:not(:hover):not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__caret{opacity:0}
     /* The second half of the same owner's ruling, 2026-12-22: "When scrolling let the island just
        have the logo but when i hover on it let it show everything." Asked whether the two controls at
        the right end hide as well, he answered "Only the logo — everything else on hover", so the
@@ -6854,7 +6871,7 @@ html.is-island .locale.is-open .locale__panel{position:fixed;top:calc(var(--nav-
        stuck state back to the mega release below: a panel left open while the pointer left the
        header can co-exist with `is-tail-merged`, that release is far weaker than this rule, and
        without the escape the reserve would clip the rail under its own open panel. */
-    html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open) .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:110px;opacity:0;margin-inline-start:10px}
+    html.is-island.js-nav:not(.is-searching) .site-header.is-tail-merged:not(.is-mega-open):not(:hover) .nav__island:not(:hover):not(:focus-within) .nav__menu{max-width:110px;opacity:0;margin-inline-start:10px;pointer-events:none}
   }
   /* An open About panel is a child of the rail the clip belongs to, and the mega panel is only
      useful while its own row is legible: both stop the clip while they are out — an opacity-0
