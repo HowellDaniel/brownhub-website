@@ -44,6 +44,7 @@
      second, which is far more often than a band turns and far less than it is drawn. */
   const BEAT = 200, STEP = 1600, LAST = 3200, IDLE = 1400;
   const GLIDE = "translate .8s var(--ease-out)";
+  const GLIDE_MS = 800;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   /* A phone gets the stage too. The old gate asked for 900px of width because the band
      was built to show three cards at once, and three cards across a pocket is a stripe.
@@ -837,6 +838,38 @@
     this.steps = [].slice.call(this.rail.children);
   };
 
+  /* The track is pulled back by exactly how far its own page sits inside it. Upright
+   * that is always a pull upward; sideways the sign belongs to the row, because a
+   * right-to-left shelf has to be pushed the other way to bring its next page in. */
+  Band.prototype.place = function (v) {
+    this.strip.style.translate = this.axis === "x"
+      ? (this.rtl ? v : -v) + "px 0" : "0 " + (-v) + "px";
+  };
+
+  /* A page coordinate is a place in the row, not a switch. Given the fraction the wheel has
+     travelled, the shelf stands between the two pages it is passing: that is the difference
+     between a stage that answers the scroll and one that holds its picture dead still for a
+     whole viewport and then teleports it, which is what a visitor calls "the scrolling
+     freezes". One instrument walked over both builds with the same settings
+     (tools/pandead679.mjs --div=26, judging only the stuck length): the live portfolio shelf
+     spent 45% of its pinned length painting no track motion at 1440x900 and 45% at 390x844 —
+     .exp 52/47%, the engineering grid 21/23%, catalog 4% — while this build spends none of it. */
+  Band.prototype.pull = function (p) {
+    const at = this.at;
+    if (!at || !at.length) return;
+    /* The wheel is the animation, so nothing else may be. An empty inline value is NOT the way to
+       say that: css/style.css arms `transition: translate .55s` on exactly these strips
+       (.pinband--paged .pinband__window .shots/.cards/.exp__items), so clearing the inline style
+       hands the shelf straight back to it and the track spends half a second chasing every frame —
+       it keeps sliding after the wheel has stopped. `none` has to be written. */
+    this.strip.style.transition = "none";
+    if (at.length < 2) { this.place(at[0]); return; }
+    const f = p < 0 ? 0 : p > at.length - 1 ? at.length - 1 : p;
+    const k = Math.floor(f);
+    const j = k >= at.length - 1 ? at.length - 1 : k + 1;
+    this.place(at[k] + (at[j] - at[k]) * (f - k));
+  };
+
   Band.prototype.set = function (i, glide) {
     if (i === this.index || !this.steps) return;
     this.index = i;
@@ -846,11 +879,8 @@
        takes the wheel, because a shelf that lags half a second behind the wheel is a
        shelf that never catches up. */
     this.strip.style.transition = glide ? GLIDE : "";
-    /* The track is pulled back by exactly how far its own page sits inside it. Upright
-     * that is always a pull upward; sideways the sign belongs to the row, because a
-     * right-to-left shelf has to be pushed the other way to bring its next page in. */
-    this.strip.style.translate = this.axis === "x"
-      ? (this.rtl ? this.at[i] : -this.at[i]) + "px 0" : "0 " + (-this.at[i]) + "px";
+    if (glide) this.cutAt = Date.now();
+    this.place(this.at[i] || 0);
     for (let k = 0; k < this.steps.length; k++) {
       const on = k === i;
       this.steps[k].dataset.active = on ? "true" : "false";
@@ -906,8 +936,12 @@
       if (this.belowReader()) { this.pending = undefined; this.aside = false; this.ask(); return; }
     }
     if (!this.paged) return;
-    const i = Math.round(clamp((scrollY - this.top()) / this.span()) * (this.pages - 1));
-    if (!this.auto) { this.set(i); return; }
+    /* `p` is the page the scroll stands on, fraction included. Only the rail is asked to
+       answer in whole pages: a stone that flickers between two states tells the reader
+       nothing, while a shelf that only moves at the boundaries is a screen that sits still
+       for a viewport of scrolling. */
+    const p = clamp((scrollY - this.top()) / this.span()) * (this.pages - 1);
+    if (!this.auto) { this.set(Math.round(p)); this.pull(p); return; }
     /* Scrolling is the visitor taking the wheel, so the clock waits a beat after the
        last one. A band that turns by itself can be showing a page the scroll has not
        reached yet: scrolling down must never rewind it, since the visitor is travelling
@@ -916,8 +950,13 @@
     const down = scrollY >= this.lastY;
     this.lastY = scrollY;
     this.touched = Date.now();
-    this.walk = Math.max(0, Math.min(this.pages - 1, down && i < this.walk ? this.walk : i));
-    this.set(this.walk, this.index >= 0 && Math.abs(this.walk - this.index) > 1);
+    this.walk = Math.max(0, Math.min(this.pages - 1, down && p < this.walk ? this.walk : p));
+    const cut = this.index >= 0 && Math.abs(Math.round(this.walk) - this.index) > 1;
+    this.set(Math.round(this.walk), cut);
+    /* A cut the clock asked for is an animation with eight-tenths of a second of its own;
+       pinning the shelf to the scroll while it runs snaps it out of the air. The wheel is
+       handed the track again the moment the cut has landed. */
+    if (Date.now() - (this.cutAt || 0) >= GLIDE_MS) this.pull(this.walk);
   };
 
   /* One beat of the band's own clock. Nobody driving, the stage on screen, the page

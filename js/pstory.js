@@ -176,7 +176,6 @@
   function set(i) {
     if (i === index) return;
     index = i;
-    band.style.setProperty("--pstep", String(i));
     for (let k = 0; k < N; k++) {
       const on = k === i;
       slides[k].dataset.on = on ? "true" : "false";
@@ -216,7 +215,16 @@
   function follow() {
     queued = false;
     if (!pinned) return;
-    set(Math.round(progress() * (N - 1)));
+    /* The stage is walked, not flipped. `--pstep` is what CSS multiplies against the step's
+       own place in the row, so handing it the fraction the scroll reached makes the next step
+       slide past while the wheel turns it; rounding it holds the picture dead still for a
+       viewport of scrolling and then teleports it — the same walk over both builds
+       (tools/pandead679.mjs --div=26) found the live story holding 55% of its pinned length
+       still at 1440x900 and 39% at 390x844, against none of it here. The rail keeps the whole
+       step, because a stone caught between two pages answers no question. */
+    const p = progress() * (N - 1);
+    band.style.setProperty("--pstep", p.toFixed(4));
+    set(Math.round(p));
   }
   let paidAt = 0;
   function onScroll() {

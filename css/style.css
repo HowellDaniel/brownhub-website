@@ -2899,8 +2899,11 @@ html.js-pstory .pstory__slides{position:relative;flex:1;min-height:0;display:blo
 html.js-pstory .pstory__slide{position:absolute;inset:0;display:grid;
   grid-template-columns:minmax(0,40fr) minmax(0,58fr);grid-template-rows:minmax(0,1fr);
   gap:var(--t-6);align-items:center;
-  translate:calc((var(--at,0) - var(--pstep,0)) * 100%) 0;
-  transition:translate .5s var(--ease-out)}
+  translate:calc((var(--at,0) - var(--pstep,0)) * 100%) 0}
+/* No transition rides this translate, deliberately: --pstep is now the fraction the wheel
+   reached, so the scroll itself is the animation. A .5s ease here chases every frame and the
+   stage spends the whole visit half a second behind the reader's own hand. The rail's stones
+   still travel — goTo smooth-scrolls the page, and the page is what moves the stage. */
 /* The cut belongs at the column, not at the screen: the shelves let their next card
    wait out in the bleed because a picture arriving from the edge reads as a preview,
    while the same 60px of the next step's words reads as a mistake. So the track keeps
