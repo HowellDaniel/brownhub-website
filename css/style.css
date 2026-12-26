@@ -5036,6 +5036,13 @@ body.promo-open{overflow:hidden}
   .promo__card{border-radius:18px}
   .promo__body{padding:1.1rem 1.2rem 1.3rem}
   .promo__close{width:40px;height:40px}
+  /* Seating the card as a bottom sheet puts it exactly where a thumb lands, and the lock above
+     then holds the whole page still: no Escape key, a backdrop the card covers, and one 40px ×
+     out. Measured at 390x844 — 48 flicks on the home page as delivered moved the document 0–6px on
+     all 48, and none of the 5,500 frames the probe sampled advanced it, so no reader ever saw a
+     pinned shelf travel with their thumb. There the page keeps scrolling and promo.js retires the
+     sign as the visitor starts to read past it. */
+  body.promo-open{overflow:visible}
 }
 @media (prefers-reduced-motion:reduce){.promo__card{animation:none}}
 

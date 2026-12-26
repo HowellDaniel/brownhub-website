@@ -1,8 +1,10 @@
 /* The home welcome card.
    Shows once per arrival at the home page — a first load, a refresh, or the Home
    link, which reloads the page — and never when the visitor has followed a link
-   straight to a section. The card is a dialog, so focus moves into it, Tab stays
-   inside, Escape and the backdrop close it, and the page behind cannot scroll. */
+   straight to a section. On a desk the card is a dialog: focus moves into it, Tab
+   stays inside, Escape and the backdrop close it, and the page behind cannot
+   scroll. On the narrow branch the sheet seats itself over the reader's thumb, so
+   there it gives the scroll back and the gesture that wants to read on closes it. */
 (function () {
   "use strict";
 
@@ -10,6 +12,11 @@
   if (!box) return;
   var card = box.querySelector(".promo__card");
   var lastFocus = null;
+  /* The same width css/style.css uses to seat the card as a bottom sheet. Both halves have to
+     agree: releasing the lock without a dismissal leaves a sheet over the reading, and a
+     dismissal where the page is still locked can never fire. */
+  var narrow = window.matchMedia ? window.matchMedia("(max-width:640px)") : { matches: false };
+  var atOpen = 0, y0 = null;
 
   function focusables() {
     return Array.prototype.slice.call(card.querySelectorAll("a[href], button:not([disabled])"))
@@ -27,6 +34,12 @@
     document.body.classList.add("promo-open");
     var first = card.querySelector(".promo__actions .btn") || card.querySelector(".promo__close");
     if (first) first.focus({ preventScroll: true });
+    if (!narrow.matches) return;
+    atOpen = window.scrollY;
+    y0 = null;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    box.addEventListener("touchstart", onAnchor, { passive: true });
+    box.addEventListener("touchmove", onDrag, { passive: true });
   }
 
   function hide() {
@@ -34,7 +47,36 @@
     box.hidden = true;
     document.body.classList.remove("promo-open");
     document.body.style.paddingRight = "";
+    window.removeEventListener("scroll", onScroll);
+    box.removeEventListener("touchstart", onAnchor);
+    box.removeEventListener("touchmove", onDrag);
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  function onScroll() {
+    if (box.hidden) return;
+    if (Math.abs(window.scrollY - atOpen) < 10) return;
+    hide();
+  }
+
+  function onAnchor(e) {
+    y0 = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+  }
+
+  /* The document listener alone does not free a thumb: the card is `overflow-y:auto` with
+     `overscroll-behavior:contain`, so a drag that starts on it is spent inside it and the page
+     under it never moves. Passively, because a watcher that can cancel a scroll is the very thing
+     this card was guilty of. */
+  function onDrag(e) {
+    if (box.hidden) return;
+    if (!e.touches || !e.touches[0]) return;
+    if (y0 === null) y0 = e.touches[0].clientY;
+    var dy = y0 - e.touches[0].clientY;
+    if (Math.abs(dy) < 24) return;
+    /* A card with text left to read in that direction is being read, not walked past. */
+    if (card.scrollHeight - card.clientHeight > 3 &&
+        (dy > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 0)) return;
+    hide();
   }
 
   box.addEventListener("click", function (e) {
