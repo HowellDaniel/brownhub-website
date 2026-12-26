@@ -29,7 +29,7 @@ const candidates = (srcset) => srcset.split(',').map((c) => c.trim()).filter(Boo
    rail encodes. A <video poster> is not in this set because it cannot be: a bare URL carries
    no <picture>, so the hero's poster is railed by hand and tests/hero-poster-codec.test.mjs
    keeps that hand-cut honest. */
-const TIERED = /<img\b[^>]*\bsrc="(images\/(?:catalog|home|brand|collection)\/[^"]+\.jpg)"[^>]*\bsrcset="([^"]*\/hi\/[^"]+)"[^>]*>/gi;
+const TIERED = /<img\b[^>]*\bsrc="(images\/(?:catalog|home|brand|collection|web|concept)\/[^"]+\.jpg)"[^>]*\bsrcset="([^"]*\/hi\/[^"]+)"[^>]*>/gi;
 const SIZES = /\ssizes="([^"]*)"/i;
 
 function rails(html) {
@@ -106,7 +106,12 @@ test('the AVIF copy never costs more than the JPEG it replaces', () => {
    bought. Home's pinned story did exactly that to `flyer.jpg` and `book-design-5.jpg`.
    A single candidate needs no `sizes` (there is nothing to choose between), so the rail
    only has to name the copy. */
-const SINGLE = /<img\b(?![^>]*\bsrcset=)[^>]*\bsrc="(images\/(?:catalog|home|brand|collection)\/[^"]+\.jpg)"[^>]*>/gi;
+/* `(\?[^"]*)?` — a still the owner cache-busted with the site's own `?v=` ledger used to be
+   invisible here: the pattern demanded the closing quote land straight after `.jpg`, which is
+   exactly how catalog.html's three concept tiles sat JPEG-only while this file stayed green. The
+   bust has to ride onto the AVIF URL too, or re-cutting the artwork leaves a stale encode served
+   from a cache key nobody changed. The FILE on disk never carries it. */
+const SINGLE = /<img\b(?![^>]*\bsrcset=)[^>]*\bsrc="(images\/(?:catalog|home|brand|collection|web|concept)\/[^"?]+\.jpg)(\?[^"]*)?"[^>]*>/gi;
 const WRAPPED_BEFORE = /<source type="image\/avif" srcset="([^"]*)">\s*$/;
 
 test('a single-copy still takes its AVIF when one exists', () => {
@@ -118,15 +123,44 @@ test('a single-copy still takes its AVIF when one exists', () => {
       /* js/catalog.js rotates a product's photos by writing img.src at runtime; a source
          pinned at parse time would outlive that write and keep showing the first frame. */
       if (/\bdata-src="/i.test(m[0])) continue;
-      const avif = path.join(root, m[1].replace(/\.jpg$/, '.avif'));
-      if (!existsSync(avif)) continue;
+      const rel = m[1].replace(/\.jpg$/, '.avif'), bust = m[2] || '';
+      if (!existsSync(path.join(root, rel))) continue;
       const source = WRAPPED_BEFORE.exec(html.slice(Math.max(0, m.index - 300), m.index));
-      if (source && source[1] === m[1].replace(/\.jpg$/, '.avif')) wrapped++;
-      else stubborn.push(`${page}: ${m[1]}`);
+      if (source && source[1] === rel + bust) wrapped++;
+      else stubborn.push(`${page}: ${m[1]}${m[2] || ''}`);
     }
   }
   assert.deepEqual(stubborn, [], 'these stills paint a JPEG whose cheaper AVIF is already on disk');
   assert.ok(wrapped >= 20, `expected the single-copy rail, found ${wrapped}`);
+});
+
+/* `avifrail.py` skips a file it has already encoded, and the two guards above only fire once an
+   AVIF is on disk — so a directory the rail simply never walked passed this file with green tests
+   and JPEG-only markup. `images/web` lived that way for months: 36 stills on engineering.html
+   alone, painting 800-1000px copies into boxes a phone draws 340px wide, while the tiles beside
+   them paid AVIF rates. This is the assertion that makes forgetting impossible — a railed
+   directory must be ENCODED, not merely allowed. */
+const RAIL_DIRS = ["catalog", "home", "brand", "collection", "web", "concept"];
+/* A still no page paints is not a defect; a still no page paints but the sitemap advertises is
+   a different question, and tests/sitemap-*.test.mjs owns that one. */
+/* Same `?v=` lesson as SINGLE above: a coverage guard that cannot see a busted still is a guard
+   the next cache-bust walks straight past. */
+const RAIL_IMG = /<img\b[^>]*\bsrc="(images\/((?:catalog|home|brand|collection|web|concept))\/[^"?]+\.jpg)(\?[^"]*)?"/gi;
+
+test("every directory the rail claims to walk actually has its encodes", () => {
+  const painted = new Map();
+  for (const page of pages()) {
+    for (const m of readFileSync(path.join(root, page), 'utf8').matchAll(RAIL_IMG)) {
+      if (!painted.has(m[1])) painted.set(m[1], m[2]);
+    }
+  }
+  const missing = [];
+  for (const [rel, dir] of painted) {
+    if (!RAIL_DIRS.includes(dir)) continue;
+    if (!existsSync(path.join(root, rel.replace(/\.jpg$/, '.avif')))) missing.push(rel);
+  }
+  assert.deepEqual(missing, [],
+    `these JPEGs are painted by a railed directory with no AVIF beside them — run python3 tools/avifrail.py:\n  ${missing.join('\n  ')}`);
 });
 
 /* The preload is the one place a wrong codec is invisible: the plate-tiers guard makes it

@@ -35,12 +35,28 @@ covers the whole rail — tests/avif-tiers.test.mjs refuses any encode older tha
 is what a re-cut artwork would otherwise leave behind: two different pictures from one URL, one
 per engine, and nothing failing to say so.
 
-The directories walked are catalog, home, brand and collection. The last of those is the flat
-concept art the shelf tiles are labelled with, and a flat picture is what AVIF crushes hardest:
-catalog.html's five tiles went from 96 KB of JPEG to 7 KB total — 8% of the bytes at a mean
-per-channel error under 1 of 255, because there is no sensor noise for the codec to spend bits
-on. Add a directory here and to that test at the same time: both name the set on purpose, so a
-tile this walk forgot cannot pass the guard.
+The directories walked are catalog, home, brand, collection, web and concept. `collection` is the
+flat concept art the shelf tiles are labelled with, and a flat picture is what AVIF crushes
+hardest: catalog.html's five tiles went from 96 KB of JPEG to 7 KB total — 8% of the bytes at a
+mean per-channel error under 1 of 255, because there is no sensor noise for the codec to spend
+bits on. `web` and `concept` joined the set on the performance pass, and they were the biggest
+number left on the site: 36 stills on engineering.html alone were painting 800-1000px copies into
+boxes a phone draws 340px wide while the tiles beside them already paid AVIF rates. `images/web`
+now carries 243 KB of AVIF against 1467 KB of JPEG (16%) and `images/concept` 13 KB against
+119 KB (11%), which took engineering.html from 2.23 MB to 1.61 MB cold on a 390px profile — a
+control page the rail never touches (about.html) moved by exactly 0 on the same instrument, so the
+delta belongs to the codec. The encodes were measured in Blink against their own JPEGs: worst
+mean per-channel error 2.00 of 255 against this file's ~2.9 bar, no pixel past 32 on any pair, and
+chroma within 0.2 both ways — the figures live in tools/aviffit686.mjs, which re-measures them.
+
+Add a directory here and to tests/avif-tiers.test.mjs at the same time: both name the set on
+purpose, so a tile this walk forgot cannot pass the guard. Note the guard is now the load-bearing
+half — the two older tests only fire once an AVIF is on disk, so a directory this walk simply
+never entered sat green for months. It also has to see a cache-busted still: `SINGLE_IMG` used to
+demand the closing quote land straight after `.jpg`, so `images/concept/concept-1.jpg?v=2` was
+invisible and stayed JPEG-only. A bust has to ride onto the AVIF URL or re-cutting the artwork
+leaves a stale encode served from a cache key nobody changed — but never onto the FILENAME, which
+is why wrap_singles checks the path without it and emits the URL with it.
 """
 import pathlib
 import re
@@ -56,15 +72,20 @@ CELL = re.compile(r'<li class="gal-cell">.*?</li>', re.S)
 
 # The same picture at two resolutions, in a directory the rail encodes.
 TIER_IMG = re.compile(
-    r'<img\b[^>]*\bsrc="(images/(?:catalog|home|brand|collection)/[^"]+\.jpg)"'
+    r'<img\b[^>]*\bsrc="(images/(?:catalog|home|brand|collection|web|concept)/[^"]+\.jpg)"'
     r'[^>]*\bsrcset="([^"]*/hi/[^"]+)"[^>]*>'
 )
 TIER_SIZES = re.compile(r'\ssizes="([^"]*)"')
 ALREADY = re.compile(r'<source type="image/avif"[^>]*>\s*$')
 
 # A still with one copy: the same file a tiered card on the same page already asks for.
+# `(…\.jpg)(\?[^"]*)?` — a still the owner cache-busted with the site's own `?v=` ledger used to
+# be invisible here: the pattern demanded the closing quote land straight after `.jpg`, so
+# `images/concept/concept-1.jpg?v=2` never matched and the rail silently skipped it. The bust has
+# to ride onto the AVIF too, or re-cutting the artwork leaves a stale encode beside it on purpose.
 SINGLE_IMG = re.compile(
-    r'<img\b(?![^>]*\bsrcset=)[^>]*\bsrc="(images/(?:catalog|home|brand|collection)/[^"]+\.jpg)"[^>]*>'
+    r'<img\b(?![^>]*\bsrcset=)[^>]*\bsrc="(images/(?:catalog|home|brand|collection|web|concept)/[^"?]+\.jpg)'
+    r'(\?[^"]*)?"[^>]*>'
 )
 # js/catalog.js rotates a product's photos by writing `img.src` at runtime. A pinned
 # <source> would win over that write and keep showing the first picture, so a markup
@@ -245,7 +266,7 @@ def encode_singles(args):
     """Give every single-copy still an AVIF, the same way the wall's tiles have one."""
     made = have = 0
     before = after = 0
-    for rel in singles():
+    for rel, _bust in singles():
         jpg = ROOT / rel
         avif = jpg.with_suffix(".avif")
         if not jpg.is_file():
@@ -272,15 +293,15 @@ def encode_singles(args):
 
 
 def singles():
-    """Every single-copy JPEG the pages paint, in a directory the rail encodes."""
-    out = set()
+    """Every single-copy JPEG the pages paint, in a directory the rail encodes, with its bust."""
+    out = {}
     for page in html_pages():
         text = page.read_text(errors="replace")
         for m in SINGLE_IMG.finditer(text):
             if JS_OWNED.search(m.group(0)):
                 continue
-            out.add(m.group(1))
-    return sorted(out)
+            out.setdefault(m.group(1), m.group(2) or "")
+    return sorted(out.items())
 
 
 def wrap_singles(dry):
@@ -301,8 +322,11 @@ def wrap_singles(dry):
             if ALREADY.search(head) or JS_OWNED.search(tag):
                 skipped += 1
                 continue
-            avif = m.group(1)[:-4] + ".avif"
-            if not (ROOT / avif).is_file():
+            bust = m.group(2) or ""
+            avif = m.group(1)[:-4] + ".avif" + bust
+            # the file is named without the query; the URL keeps it. Checking the joined string
+            # asks the filesystem for a path called `concept-1.avif?v=2` and reports it missing.
+            if not (ROOT / avif[:-len(bust)] if bust else ROOT / avif).is_file():
                 missing += 1
                 continue
             out.extend([text[last:m.start()], "<picture>",
