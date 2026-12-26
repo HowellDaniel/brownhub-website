@@ -14,6 +14,17 @@
  * Then the same walk is repeated with the card dismissed, so the pinned bands are measured without
  * a modal in the way.
  *
+ * What this rig could not see, and cost a repeat complaint: demand 1 asked whether the page is
+ * locked, never whether a THUMB can scroll while the sign is up. Every freeze walk before this
+ * (tools/freeze580.mjs:430, tools/platefreeze680.mjs:160) dismisses the card first, so a parked
+ * document read as correct dialog behaviour. On a phone it was a dead screen — @media
+ * (max-width:640px) seats the same dialog as a bottom sheet right where the finger lands, and
+ * tools/phonescroll687.mjs measured 48 real flicks moving the document 0-6px on all 48. Since that
+ * branch releases the lock (css/style.css:5045) and promo.js retires the card on the gesture, the
+ * narrow sizes below must read `body overflow visible` while the card is open and the desk sizes
+ * must stay hidden. The "programmatic scroll moved Npx" figure on a phone is now large by design:
+ * scrolling is what closes the card.
+ *
  *   node tools/promofreeze678.mjs --live
  *   node tools/promofreeze678.mjs --live --sizes=390x844,360x640,320x568,768x1024,1440x900
  */
@@ -91,6 +102,9 @@ async function main() {
       if (s.absent) continue;
       if (!up) { console.log("  card never opened — nothing to test (arrived with a hash, or already dismissed)"); continue; }
       const problems = [];
+      /* The lock is branch-dependent now, and the two halves disagreeing is exactly the defect. */
+      if (w <= 640) { if (s.lock !== "visible") problems.push("the phone branch still parks the page while the card is up (body overflow \"" + s.lock + "\")"); }
+      else if (s.lock !== "hidden") problems.push("the desk dialog no longer parks its background (body overflow \"" + s.lock + "\")");
       console.log("  lock: body overflow " + s.lock + " (inline \"" + s.inlineLock + "\")  programmatic scroll moved " + s.docLocked + "px");
       if (s.card) console.log("  card y" + s.card.y + " h" + s.card.h + " bottom " + s.card.bottom + " of " + s.card.vh +
         "  fits:" + s.card.fits + "  maxH:" + s.card.maxH + "  overflowY:" + s.card.ovY + "  internal scroll:" + s.card.scrollable + " (" + s.card.over + "px hidden)");
