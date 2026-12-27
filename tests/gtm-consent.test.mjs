@@ -335,3 +335,39 @@ test("no retired promise survives in a source file or a dictionary key", () => {
     }
   }
 });
+
+/*
+  A deep review read the widened help.html policy as a removed one. Nothing was lost, but the
+  suite could not have said so: tests/chat-media.test.mjs only checks pages that host the
+  assistant, and nothing anywhere counted policies per document. This is the removal detector
+  that gap left open — the check that makes "the meta is still there, just wider" a fact the
+  suite holds rather than a claim in a commit message.
+*/
+test("every document that states a policy states exactly one", () => {
+  /*
+    google6f29a84dcee68241.html is the Search Console verification file and must stay byte-exact.
+    haul.html has never carried a policy; naming it here is the disclosure, not the fix, and it
+    is the page that would otherwise pass this test by being absent from it.
+  */
+  const NO_POLICY = ["google6f29a84dcee68241.html", "haul.html"];
+  /* .gitignore:21 — the page never reaches the remote, so GitHub Pages never serves it. */
+  const NOT_SHIPPED = ["nexus-lab.html"];
+  const docs = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+      if (e.isDirectory()) walk(path.join(dir, e.name));
+      else if (e.name.endsWith(".html") && !NOT_SHIPPED.includes(e.name)) docs.push(path.join(dir, e.name));
+    }
+  };
+  walk(".");
+  assert.equal(docs.length, 59, `${docs.length} documents swept; the site has 59`);
+  for (const rel of docs) {
+    const hits = (read(rel).match(/<meta http-equiv="Content-Security-Policy"/g) || []).length;
+    if (NO_POLICY.includes(rel)) {
+      assert.equal(hits, 0, `${rel} is listed as policy-free but now carries ${hits}`);
+      continue;
+    }
+    assert.equal(hits, 1, `${rel} carries ${hits} policies; a page must state one, and sw.js adds none`);
+  }
+});
