@@ -10,7 +10,7 @@ include:
 # tools/ is the Swift that draws images/qr-app.png — nothing on a page links to it.
 # ads/ is the display-ad kit uploaded to Google and Meta; the networks hold their
 # own copy, so serving a second one from this domain would only add weight.
-# tests/ is the suite itself — 48 files that spell out the consent rules, the rate
+# tests/ is the suite itself — assertions that spell out the consent rules, the rate
 # gates and the row-level-security assumptions, which no visitor has any need to read.
 # The trailing slash is load-bearing: the Pages build matches a bare directory name
 # as a substring of the path, so "ads" also swallowed the root ads.txt — which

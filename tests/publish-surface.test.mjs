@@ -40,8 +40,8 @@ test("the build publishes none of the directories that describe how it works", (
 });
 
 /*
-  tests/ is the entry that was missing: 48 files of assertions naming the consent rules,
-  the rate gates and the RPC assumptions, each reachable at /tests/<name>. It is written
+  tests/ is the entry that was missing: assertions naming the consent rules, the rate
+  gates and the RPC assumptions, each reachable at /tests/<name>. It is written
   with the trailing slash for the same reason ads/ is — precision about which path the
   build gives up.
 */
