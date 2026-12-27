@@ -30,7 +30,7 @@
     {
       id: "analytics",
       name: "Analytics",
-      desc: "Lets BrownHub count which pages get read. The count is the studio's own script, not another company's: one row per visit holding the page, your language, the rough size of your screen and the site you came from, filed with no name, no cookie and no IP address. Turn this off and nothing is recorded at all."
+      desc: "Lets BrownHub count which pages get read. The studio's own counter files one row per visit holding the page, your language, the rough size of your screen and the site you came from, with no name, no cookie and no IP address. The same choice also lets Google Tag Manager run, which is Google's own script: it sets a Google cookie and Google sees your IP address, kept under Google's terms rather than ours. Turn this off and neither counter records anything."
     },
     {
       id: "advertising",
