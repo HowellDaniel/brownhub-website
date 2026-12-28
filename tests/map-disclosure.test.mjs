@@ -132,6 +132,6 @@ test("the dictionaries move under a cache version of their own", () => {
   // doc-facing translate.js?v= is: a silent miss looks exactly like a working site.
   const m = read("js/translate.js").match(/i18n\/" \+ code \+ "\.json\?v=(\d+)/);
   assert.ok(m, "translate.js no longer busts its dictionary fetch with ?v=");
-  assert.equal(m[1], "130",
+  assert.equal(m[1], "131",
     "the map sentences are new dictionary content, so the fetch must ask for them under a new ?v=");
 });
